@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multiverso de Juegos Web</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body { user-select: none; overflow-x: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; transition: background-color 0.5s; }
+        .hidden { display: none !important; }
+        
+        /* Themes */
+        .theme-1 { background-color: #0f172a; color: #e2e8f0; }
+        .theme-1-wood { background: linear-gradient(to bottom, #5d4037, #3e2723); border-color: #1b0000; box-shadow: 0 4px 6px rgba(0,0,0,0.5); }
+        .theme-1-wood:hover { background: linear-gradient(to bottom, #6d4c41, #4e342e); }
+        
+        .theme-2 { background-color: #064e3b; color: #facc15; }
+        .theme-2-stone { background: linear-gradient(to bottom, #a8a29e, #78716c); border-color: #44403c; box-shadow: 0 4px 6px rgba(0,0,0,0.5); color: white; }
+        .theme-2-stone:hover { background: linear-gradient(to bottom, #d6d3d1, #a8a29e); }
+        
+        .theme-3 { background-color: #fef3c7; color: #451a03; }
+        .theme-3-wax { background: linear-gradient(to bottom, #dc2626, #991b1b); border-color: #7f1d1d; box-shadow: 0 4px 6px rgba(0,0,0,0.3); color: white; }
+        .theme-3-wax:hover { background: linear-gradient(to bottom, #ef4444, #b91c1c); }
+        
+        .theme-4 { background-color: #170f2e; color: #a5f3fc; }
+        .theme-4-cyber { background: linear-gradient(to bottom, #0891b2, #164e63); border-color: #06b6d4; box-shadow: 0 4px 6px rgba(0,0,0,0.5); color: white; }
+        .theme-4-cyber:hover { background: linear-gradient(to bottom, #0e7490, #083344); }
+
+        /* Shared Components */
+        .game-btn { padding: 0.75rem 1.5rem; border-radius: 0.5rem; font-weight: bold; cursor: pointer; transition: transform 0.1s, filter 0.2s; border: 2px solid; }
+        .game-btn:active { transform: scale(0.95); filter: brightness(0.8); }
+        .game-input { background: rgba(255,255,255,0.9); color: black; padding: 0.5rem; border-radius: 0.25rem; text-align: center; font-weight: bold; font-size: 1.25rem; border: 2px solid #333; outline: none; }
+
+        /* Animations */
+        @keyframes bounce-x { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(200px); } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+        .error-anim { animation: shake 0.3s; }
+        .moving-lock { animation: bounce-x infinite alternate ease-in-out; }
+        .animate-fade-in { animation: fadeIn 0.5s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-gray-900 text-white flex flex-col items-center justify-center min-h-screen">
+
+    <!-- APP CONTAINER -->
+    <div id="app" class="w-full flex flex-col items-center justify-center p-4">
+        
+        <!-- HEADER / PROGRESS -->
+        <header id="header" class="hidden w-full max-w-4xl flex items-center justify-between p-4 mb-6 rounded shadow-lg transition-colors">
+            <div class="flex gap-4">
+                <button onclick="backToMenu()" class="game-btn bg-black bg-opacity-30 hover:bg-opacity-50 border-transparent">⬅ Volver</button>
+                <button onclick="restartLevel()" class="game-btn bg-black bg-opacity-30 hover:bg-opacity-50 border-transparent text-yellow-300">🔄 Reiniciar Nivel</button>
+            </div>
+            <div class="flex-1 mx-6">
+                <div class="w-full bg-black bg-opacity-40 h-5 rounded-full overflow-hidden border border-black border-opacity-30">
+                    <div id="progress" class="h-full bg-white transition-all duration-300" style="width: 0%; box-shadow: 0 0 10px rgba(255,255,255,0.5);"></div>
+                </div>
+            </div>
+            <div class="font-bold text-2xl bg-black bg-opacity-30 px-4 py-1 rounded"><span id="lvl-lbl">1</span> / <span id="tot-lbl">10</span></div>
+        </header>
+
+        <!-- MAIN MENU -->
+        <div id="menu" class="text-center animate-fade-in">
+            <h1 class="text-6xl font-black mb-16 drop-shadow-lg text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-green-400 to-yellow-400" style="filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.8));">MULTIVERSO DE JUEGOS</h1>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-7xl mx-auto px-4">
+                <div onclick="startGame(0)" class="cursor-pointer group relative bg-gray-800 p-6 rounded-2xl border-4 border-gray-700 hover:border-blue-500 hover:shadow-[0_0_30px_rgba(59,130,246,0.5)] transition-all transform hover:-translate-y-2">
+                    <div class="text-6xl mb-4 group-hover:scale-110 transition-transform">🏴‍☠️</div>
+                    <h2 class="text-2xl font-bold text-blue-300 mb-2">El Galeón Fantasma</h2>
+                    <div class="w-full h-1 bg-blue-500 opacity-50 mb-4"></div>
+                    <p class="text-sm font-bold bg-blue-900 bg-opacity-50 inline-block px-3 py-1 rounded text-blue-100">15 Niveles</p>
+                </div>
+                <div onclick="startGame(1)" class="cursor-pointer group relative bg-gray-800 p-6 rounded-2xl border-4 border-gray-700 hover:border-green-500 hover:shadow-[0_0_30px_rgba(16,185,129,0.5)] transition-all transform hover:-translate-y-2">
+                    <div class="text-6xl mb-4 group-hover:scale-110 transition-transform">🏛️</div>
+                    <h2 class="text-2xl font-bold text-green-300 mb-2">Templo de Sabiduría</h2>
+                    <div class="w-full h-1 bg-green-500 opacity-50 mb-4"></div>
+                    <p class="text-sm font-bold bg-green-900 bg-opacity-50 inline-block px-3 py-1 rounded text-green-100">10 Niveles</p>
+                </div>
+                <div onclick="startGame(2)" class="cursor-pointer group relative bg-gray-800 p-6 rounded-2xl border-4 border-gray-700 hover:border-yellow-500 hover:shadow-[0_0_30px_rgba(234,179,8,0.5)] transition-all transform hover:-translate-y-2">
+                    <div class="text-6xl mb-4 group-hover:scale-110 transition-transform">🗺️</div>
+                    <h2 class="text-2xl font-bold text-yellow-300 mb-2">Desafío Cartógrafo</h2>
+                    <div class="w-full h-1 bg-yellow-500 opacity-50 mb-4"></div>
+                    <p class="text-sm font-bold bg-yellow-900 bg-opacity-50 inline-block px-3 py-1 rounded text-yellow-100">10 Niveles</p>
+                </div>
+                <div onclick="startGame(3)" class="cursor-pointer group relative bg-gray-800 p-6 rounded-2xl border-4 border-gray-700 hover:border-purple-500 hover:shadow-[0_0_30px_rgba(168,85,247,0.5)] transition-all transform hover:-translate-y-2">
+                    <div class="text-6xl mb-4 group-hover:scale-110 transition-transform">☢️</div>
+                    <h2 class="text-2xl font-bold text-purple-300 mb-2">El Reactor Cero</h2>
+                    <div class="w-full h-1 bg-purple-500 opacity-50 mb-4"></div>
+                    <p class="text-sm font-bold bg-purple-900 bg-opacity-50 inline-block px-3 py-1 rounded text-purple-100">20 Niveles Extremales</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- GAME AREA -->
+        <div id="game-area" class="hidden w-full max-w-4xl bg-black bg-opacity-40 p-8 rounded-3xl shadow-2xl backdrop-blur-md border-4">
+            <h2 id="level-title" class="text-5xl font-bold text-center mb-6 drop-shadow-md">Título del Nivel</h2>
+            
+            <!-- STORY BOX -->
+            <div id="story-box" class="mb-8 p-6 bg-black bg-opacity-60 border-l-4 border-yellow-500 rounded-r-xl text-2xl italic font-serif text-gray-200 shadow-inner leading-relaxed">
+               <!-- Story injected here -->
+            </div>
+
+            <div id="level-content" class="w-full min-h-[350px] flex flex-col items-center justify-center relative bg-black bg-opacity-20 p-6 rounded-2xl border border-white border-opacity-10">
+                <!-- Level injected here -->
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- AUDIO ENGINE ---
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioContext();
+
+        function playSound(type, preventRestart = false) {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            if (type === 'click') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
+                gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+            } else if (type === 'error') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(100, audioCtx.currentTime + 0.3);
+                gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+                
+                // Visual shake
+                const content = document.getElementById('level-content');
+                content.classList.remove('error-anim');
+                void content.offsetWidth;
+                content.classList.add('error-anim');
+                
+                // Auto-restart level logic
+                if(!preventRestart && !window.isRestarting && typeof currentGame !== 'undefined' && currentGame && currentLevel < currentGame.arr.length) {
+                    window.isRestarting = true;
+                    setTimeout(() => {
+                        restartLevel(true);
+                        window.isRestarting = false;
+                    }, 800);
+                }
+            } else if (type === 'win') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+                osc.frequency.setValueAtTime(600, audioCtx.currentTime + 0.1);
+                osc.frequency.setValueAtTime(800, audioCtx.currentTime + 0.2);
+                osc.frequency.setValueAtTime(1200, audioCtx.currentTime + 0.3);
+                gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.6);
+            }
+        }
+
+        // --- LEVELS DATA ---
+
+        const g1_levels = [
+            { 
+                title: "El Timón Encantado", 
+                story: "Despiertas sintiendo el frío de la muerte en la madera podrida. Eres prisionero del Galeón Fantasma. Una voz gutural clama: 'Si quieres ver la luz del día, guíanos exactamente hacia la estrella del sur...'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="text-center"><div id="timon" class="text-9xl cursor-pointer inline-block filter drop-shadow-lg" style="transition: transform 0.1s; transform-origin: center;">☸️</div><p class="mt-8 text-xl text-blue-200">Gira el timón hasta apuntar al Sur (180°)</p></div>`;
+                    let ang = 0, isDrag = false, startX = 0;
+                    const t = el.querySelector('#timon');
+                    const down = (e) => { isDrag=true; startX=e.clientX; };
+                    const move = (e) => {
+                        if(!isDrag) return;
+                        ang += (e.clientX - startX) * 0.8; startX = e.clientX;
+                        t.style.transform = `rotate(${ang}deg)`;
+                        let norm = (Math.round(ang) % 360 + 360) % 360;
+                        if(Math.abs(norm - 180) < 5) { isDrag=false; t.style.transform = 'rotate(180deg)'; win(); }
+                    };
+                    const up = () => isDrag = false;
+                    t.addEventListener('mousedown', down); window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
+                    el.cleanupFn = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
+                }
+            },
+            { 
+                title: "Luz en la Bodega", 
+                story: "El barco cruje mientras desciendes a la oscuridad absoluta. 'El último aliento del contramaestre dibujó tres runas de sangre en la madera. Usa tu linterna para hallarlas y púlsalas antes de que la luz muera.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div id="bodega" class="w-full h-80 relative bg-black overflow-hidden rounded-xl border-4 border-gray-800 cursor-crosshair shadow-inner"><div id="light" class="absolute pointer-events-none z-50 transition-all duration-75" style="width:150px; height:150px; border-radius:50%; background:radial-gradient(circle, rgba(255,255,255,0.8) 0%, transparent 80%); mix-blend-mode: normal; transform:translate(-50%, -50%); opacity: 1;"></div><div id="prog" class="absolute top-2 left-2 text-red-500 font-bold text-xl z-50">Runas: 0/3</div></div>`;
+                    const b = el.querySelector('#bodega'), l = el.querySelector('#light');
+                    let found = 0;
+                    
+                    for(let i=0;i<3;i++) {
+                        const r = document.createElement('div');
+                        r.className = 'absolute text-red-600 font-extrabold text-4xl cursor-pointer hover:scale-125 transition-transform z-10 opacity-0';
+                        r.innerHTML = ['ψ','Ω','Δ'][i];
+                        r.style.left = (15 + Math.random()*70) + '%';
+                        r.style.top = (15 + Math.random()*70) + '%';
+                        r.onclick = () => { if(!r.dataset.f) { r.dataset.f='1'; r.style.color='#10b981'; playSound('click'); found++; el.querySelector('#prog').innerText = `Runas: ${found}/3`; if(found===3) setTimeout(win,500); } };
+                        b.appendChild(r);
+                    }
+                    
+                    for(let i=0;i<5;i++) {
+                        const f = document.createElement('div'); f.className = 'absolute text-gray-700 font-mono text-lg z-0 opacity-0'; f.innerHTML = 'rasguños...'; f.style.left = (10+Math.random()*80)+'%'; f.style.top = (10+Math.random()*80)+'%'; b.appendChild(f);
+                    }
+
+                    let flicker = setInterval(() => { l.style.width = l.style.height = (120 + Math.random()*60) + 'px'; l.style.opacity = 0.5 + Math.random()*0.5; }, 100);
+
+                    b.onmousemove = (e) => {
+                        const rect = b.getBoundingClientRect();
+                        const lx = e.clientX - rect.left, ly = e.clientY - rect.top;
+                        l.style.left = lx + 'px'; l.style.top = ly + 'px';
+                        
+                        Array.from(b.children).forEach(child => {
+                            if(child.id !== 'light' && child.id !== 'prog') {
+                                const cx = child.offsetLeft + child.offsetWidth/2, cy = child.offsetTop + child.offsetHeight/2;
+                                const dist = Math.sqrt((lx-cx)**2 + (ly-cy)**2);
+                                child.style.opacity = dist < 75 ? (child.dataset.f ? 1 : Math.max(0, 1 - dist/75)) : (child.dataset.f ? 1 : 0);
+                            }
+                        });
+                    };
+                    el.cleanupFn = () => clearInterval(flicker);
+                }
+            },
+            { 
+                title: "Las Monedas del Muerto", 
+                story: "Te topas con el botín ensangrentado de la tripulación. 'La codicia nos hundió. De todas estas monedas malditas, solo cuatro albergan la pureza que nos salvará. Encuéntralas velozmente antes de perder la cordura.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="relative w-full h-80 bg-gray-800 rounded-xl overflow-hidden border-2 border-gray-600 shadow-inner" id="box"></div><div id="prog" class="text-center mt-4 text-xl font-bold text-yellow-500">Monedas puras: 0 / 4</div>`;
+                    const box = el.querySelector('#box'), prog = el.querySelector('#prog');
+                    const intervals = [];
+                    let found = 0;
+                    for(let i=0; i<30; i++) {
+                        const isTarget = i < 4;
+                        const c = document.createElement('div');
+                        c.innerHTML = '🪙';
+                        c.className = 'absolute text-4xl cursor-pointer hover:scale-110 transition-transform';
+                        c.style.left = Math.random()*85 + '%'; c.style.top = Math.random()*80 + '%';
+                        if(isTarget) c.style.filter = 'hue-rotate(60deg) brightness(1.2)';
+                        c.onclick = () => {
+                            if(isTarget) {
+                                if(c.style.display !== 'none') {
+                                    c.style.display = 'none'; found++; playSound('click');
+                                    prog.innerText = `Monedas puras: ${found} / 4`;
+                                    if(found === 4) win();
+                                }
+                            } else playSound('error', true);
+                        };
+                        box.appendChild(c);
+                        let dx = (Math.random()-0.5)*5, dy = (Math.random()-0.5)*5;
+                        let x = parseFloat(c.style.left), y = parseFloat(c.style.top);
+                        intervals.push(setInterval(() => {
+                            x+=dx; y+=dy;
+                            if(x<0||x>90) dx*=-1; if(y<0||y>85) dy*=-1;
+                            c.style.left = x+'%'; c.style.top = y+'%';
+                        }, 25));
+                    }
+                    el.cleanupFn = () => intervals.forEach(clearInterval);
+                }
+            },
+            { 
+                title: "Reparación de Velas", 
+                story: "El navío está a merced de la tormenta. Miras hacia lo alto y ves las velas rasgadas mágicamente. 'Para tejer la lona con el viento, debes hallar las parejas de símbolos celestes ocultos en los dobleces.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="grid grid-cols-4 gap-4 w-80 mx-auto" id="grid"></div>`;
+                    const g = el.querySelector('#grid');
+                    const symbols = ['⭐','🌙','☀️','🌩️','❄️','🌪️','⭐','🌙','☀️','🌩️','❄️','🌪️'].sort(()=>Math.random()-0.5);
+                    let flipped = [], matched = 0;
+                    symbols.forEach((s) => {
+                        const card = document.createElement('div');
+                        card.className = 'w-16 h-16 bg-gray-400 border-4 border-gray-600 rounded cursor-pointer flex items-center justify-center text-3xl shadow-lg transition-transform hover:scale-105';
+                        card.dataset.val = s;
+                        card.onclick = () => {
+                            if(flipped.length < 2 && !card.classList.contains('bg-white') && !card.classList.contains('matched')) {
+                                card.innerText = s; card.classList.replace('bg-gray-400', 'bg-white');
+                                playSound('click'); flipped.push(card);
+                                if(flipped.length === 2) {
+                                    if(flipped[0].dataset.val === flipped[1].dataset.val) {
+                                        matched++; flipped[0].classList.add('matched', 'border-green-500'); flipped[1].classList.add('matched', 'border-green-500');
+                                        flipped = []; if(matched === 6) setTimeout(win, 500);
+                                    } else {
+                                        playSound('error', true);
+                                        setTimeout(() => { flipped.forEach(c => { c.innerText = ''; c.classList.replace('bg-white', 'bg-gray-400'); }); flipped = []; }, 800);
+                                    }
+                                }
+                            }
+                        };
+                        g.appendChild(card);
+                    });
+                }
+            },
+            { 
+                title: "Secuencia de Campanas", 
+                story: "Te acercas a la proa y notas cuatro campanas de colores. El eco de antiguos marineros resuena de repente. 'Aprende y repite nuestra canción paso a paso, o quédate sordo en el abismo.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="flex gap-6 justify-center" id="bells"><div class="text-6xl p-6 bg-red-900 border-4 border-red-700 rounded-2xl cursor-pointer hover:bg-red-800 transition-all" id="b0">🔔</div><div class="text-6xl p-6 bg-blue-900 border-4 border-blue-700 rounded-2xl cursor-pointer hover:bg-blue-800 transition-all" id="b1">🔔</div><div class="text-6xl p-6 bg-green-900 border-4 border-green-700 rounded-2xl cursor-pointer hover:bg-green-800 transition-all" id="b2">🔔</div><div class="text-6xl p-6 bg-yellow-900 border-4 border-yellow-700 rounded-2xl cursor-pointer hover:bg-yellow-800 transition-all" id="b3">🔔</div></div><div class="mt-8 text-center"><p id="msg" class="text-2xl font-bold px-6 py-2 bg-gray-800 inline-block rounded border border-gray-600">Observa la secuencia veloz...</p></div>`;
+                    const seq = [0,2,1,3,2,0]; let step = 0; // Increased difficulty: 6 steps
+                    let to, iv;
+                    to = setTimeout(() => {
+                        let i=0;
+                        iv = setInterval(() => {
+                            const b = el.querySelector('#b'+seq[i]);
+                            if(b) {
+                                b.style.transform = 'scale(1.1) translateY(-10px)'; b.style.filter = 'brightness(1.5)';
+                                setTimeout(()=>{ if(b){ b.style.transform = 'none'; b.style.filter='none'; } }, 250);
+                            }
+                            i++;
+                            if(i>=seq.length) { clearInterval(iv); const msg = el.querySelector('#msg'); if(msg) { msg.innerText = "¡Tu turno!"; msg.classList.replace('bg-gray-800', 'bg-blue-800'); } }
+                        }, 500);
+                    }, 1000);
+                    
+                    for(let j=0; j<4; j++) {
+                        el.querySelector('#b'+j).onclick = () => {
+                            const b = el.querySelector('#b'+j);
+                            b.style.transform = 'scale(0.9)'; setTimeout(()=>b.style.transform='none', 100);
+                            if(seq[step] === j) { 
+                                playSound('click'); step++; 
+                                if(step === seq.length) { el.querySelector('#msg').innerText = "¡Correcto!"; win(); } 
+                            } else { 
+                                playSound('error'); step=0; el.querySelector('#msg').innerText = "Has fallado. Reiniciando..."; el.querySelector('#msg').classList.replace('bg-blue-800','bg-red-800'); 
+                            }
+                        };
+                    }
+                    el.cleanupFn = () => { clearTimeout(to); clearInterval(iv); };
+                }
+            },
+            { 
+                title: "Cifrado de Bitácora", 
+                story: "En el camarote del capitán encuentras su diario. La locura distorsionó sus últimas palabras. 'Aquel que logre leer el reflejo oscuro de mi mente, desvelará mi último secreto.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="text-center"><div class="bg-gray-800 p-6 rounded-lg border border-gray-600 mb-8"><p class="text-4xl font-mono tracking-[0.5em] text-green-400 inline-block" style="transform: scaleX(-1)">ORAMA OLEIC</p></div><input type="text" id="inp" class="game-input text-black uppercase tracking-widest w-64" placeholder="TRANSCRIBIR"><br><button id="btn" class="game-btn theme-1-wood mt-6 text-xl px-8">Confirmar</button></div>`;
+                    el.querySelector('#btn').onclick = () => {
+                        if(el.querySelector('#inp').value.toUpperCase().trim() === 'CIELO AMARO') win();
+                        else playSound('error', true);
+                    };
+                }
+            },
+            { 
+                title: "Equilibrio de Carga", 
+                story: "El barco se escora peligrosamente en la tormenta. 'La muerte no distingue bandos. Reparte el peso de los barriles malditos exactamente por igual a Babor (Izquierda) y Estribor (Derecha) para no volcar.'",
+                init: (el, win) => {
+                    el.innerHTML = `
+                        <div class="flex gap-4 mb-8 justify-center min-h-[80px]" id="barrels">
+                            <div class="barrel bg-yellow-900 border-2 border-yellow-700 w-16 h-20 rounded-lg flex items-center justify-center text-xl font-bold cursor-grab active:cursor-grabbing shadow-lg" draggable="true" data-w="20">20</div>
+                            <div class="barrel bg-yellow-900 border-2 border-yellow-700 w-16 h-20 rounded-lg flex items-center justify-center text-xl font-bold cursor-grab active:cursor-grabbing shadow-lg" draggable="true" data-w="30">30</div>
+                            <div class="barrel bg-yellow-900 border-2 border-yellow-700 w-16 h-20 rounded-lg flex items-center justify-center text-xl font-bold cursor-grab active:cursor-grabbing shadow-lg" draggable="true" data-w="40">40</div>
+                            <div class="barrel bg-yellow-900 border-2 border-yellow-700 w-16 h-20 rounded-lg flex items-center justify-center text-xl font-bold cursor-grab active:cursor-grabbing shadow-lg" draggable="true" data-w="50">50</div>
+                            <div class="barrel bg-yellow-900 border-2 border-yellow-700 w-16 h-20 rounded-lg flex items-center justify-center text-xl font-bold cursor-grab active:cursor-grabbing shadow-lg" draggable="true" data-w="60">60</div>
+                        </div>
+                        <div class="flex gap-8 justify-center w-full">
+                            <div class="flex-1 min-h-[140px] bg-blue-900 bg-opacity-30 border-4 border-dashed border-blue-500 rounded-xl p-4 flex flex-wrap gap-2 content-start dropzone" id="babor">
+                                <p class="w-full text-center text-blue-300 font-bold mb-2">Babor (Izq)</p>
+                            </div>
+                            <div class="flex-1 min-h-[140px] bg-red-900 bg-opacity-30 border-4 border-dashed border-red-500 rounded-xl p-4 flex flex-wrap gap-2 content-start dropzone" id="estribor">
+                                <p class="w-full text-center text-red-300 font-bold mb-2">Estribor (Der)</p>
+                            </div>
+                        </div>
+                        <div class="text-center mt-8">
+                            <button id="btn" class="game-btn theme-1-wood text-2xl px-10 py-3">Comprobar Equilibrio</button>
+                        </div>
+                    `;
+                    let dragSrc = null;
+                    el.querySelectorAll('.barrel').forEach(b => {
+                        b.id = 'b_' + Math.random().toString(36).substr(2,5);
+                        b.ondragstart = (e) => { dragSrc = b; e.dataTransfer.setData('text/plain', b.id); };
+                    });
+                    
+                    const zones = el.querySelectorAll('.dropzone, #barrels');
+                    zones.forEach(z => {
+                        z.ondragover = e => e.preventDefault();
+                        z.ondrop = (e) => {
+                            e.preventDefault();
+                            if(dragSrc && dragSrc.parentNode !== z) {
+                                z.appendChild(dragSrc);
+                                playSound('click');
+                            }
+                        };
+                    });
+                    
+                    el.querySelector('#btn').onclick = () => {
+                        if(el.querySelector('#barrels').querySelectorAll('.barrel').length > 0) {
+                            playSound('error'); 
+                            const btn = el.querySelector('#btn');
+                            btn.innerText = "Faltan barriles por asignar";
+                            setTimeout(()=>btn.innerText = "Comprobar Equilibrio", 1500);
+                            return;
+                        }
+                        let sumB = 0, sumE = 0;
+                        el.querySelector('#babor').querySelectorAll('.barrel').forEach(b => sumB += parseInt(b.dataset.w));
+                        el.querySelector('#estribor').querySelectorAll('.barrel').forEach(b => sumE += parseInt(b.dataset.w));
+                        
+                        if(sumB === 100 && sumE === 100) win();
+                        else playSound('error', true);
+                    };
+                }
+            },
+            { 
+                title: "Nudos Marineros", 
+                story: "Un viejo nudo enredado bloquea la puerta inferior. 'El ancla nos aferra al fondo del mar. Traza la forma de nuestro tormento siguiendo exactamente el orden sagrado del 1 al 10.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="relative w-full h-80 mx-auto bg-gray-800 rounded-xl border-2 border-gray-600" id="area" style="max-width:350px"></div>`;
+                    const pts = [[50,10],[50,30],[20,40],[80,40],[50,50],[50,80],[20,60],[20,80],[80,80],[80,60]]; 
+                    let current = 0;
+                    const area = el.querySelector('#area');
+                    pts.forEach((p,i) => {
+                        const d = document.createElement('div');
+                        d.className = 'absolute w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold border-2 border-blue-400 cursor-pointer hover:scale-110 transition-transform shadow-lg';
+                        d.style.left = p[0]+'%'; d.style.top = p[1]+'%'; d.style.transform = 'translate(-50%, -50%)';
+                        d.innerText = i+1;
+                        d.onclick = () => { 
+                            if(i===current) { 
+                                playSound('click'); d.style.backgroundColor = '#10b981'; d.style.borderColor = '#047857'; current++; 
+                                if(current===10) setTimeout(win,300); 
+                            } else playSound('error'); 
+                        };
+                        area.appendChild(d);
+                    });
+                }
+            },
+            { 
+                title: "El Loro del Pirata", 
+                story: "El esqueleto de un loro parlanchín te bloquea el paso. Escupe letras desordenadas en el aire. '¡Arr! Adivina la palabra. Pista: Sin este navío no eres nadie... ¿Qué soy?'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="text-center"><div class="text-6xl animate-bounce mb-8 text-green-400 font-black tracking-[0.3em] drop-shadow-lg">O C R A B</div><input id="inp" class="game-input text-black uppercase text-2xl w-64" placeholder="SOLUCIÓN"><br><button id="btn" class="game-btn theme-1-wood mt-6 text-xl">Descifrar</button></div>`;
+                    el.querySelector('#btn').onclick = () => { if(el.querySelector('#inp').value.toUpperCase().trim() === 'BARCO') win(); else playSound('error', true); };
+                }
+            },
+            { 
+                title: "Escala el Mástil", 
+                story: "El agua comienza a inundar la cubierta inferior muy rápidamente. ¡Debes subir a la cofa! 'Tus piernas deben moverse tan rápido como el viento, o te ahogarás con nosotros.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="w-full bg-gray-800 h-12 rounded-full border-4 border-gray-600 overflow-hidden"><div id="bar" class="h-full bg-gradient-to-r from-green-600 to-green-400 w-0 transition-all duration-75"></div></div><p class="mt-8 text-center text-xl bg-gray-800 inline-block px-6 py-2 rounded-lg">Presiona alternadamente <span class="font-bold text-yellow-400">⬅ Izquierda</span> y <span class="font-bold text-yellow-400">Derecha ➡</span> muy rápido</p>`;
+                    let val = 0, last = null;
+                    const bar = el.querySelector('#bar');
+                    const iv = setInterval(()=>{ val=Math.max(0, val-4); bar.style.width=val+'%'; }, 90);
+                    const listener = (e) => {
+                        if(e.key === 'ArrowLeft' && last !== 'left') { val+=7; last='left'; playSound('click'); } // Gains less
+                        if(e.key === 'ArrowRight' && last !== 'right') { val+=7; last='right'; playSound('click'); }
+                        bar.style.width=val+'%';
+                        if(val>=100) { clearInterval(iv); document.removeEventListener('keydown', listener); win(); }
+                    };
+                    document.addEventListener('keydown', listener);
+                    el.cleanupFn = () => { clearInterval(iv); document.removeEventListener('keydown', listener); };
+                }
+            },
+            { 
+                title: "El Secreto del Firmamento", 
+                story: "Encuentras el diario del viejo vigía. La locura lo atrapó, pero ocultó la clave para salir de cubierta. 'Descifra mi acertijo para revelar el cielo, y luego usa tu respuesta para trazar el camino.'",
+                init: (el, win) => {
+                    el.innerHTML = `
+                        <div id="stage1" class="text-center animate-fade-in">
+                            <p class="text-2xl italic text-yellow-300 mb-8 font-serif px-8">"No somos oro, pero brillamos.<br>No somos papel, pero guiamos tu destino.<br>De día no existimos, de noche somos la salvación del navegante."</p>
+                            <input type="text" id="inp" class="game-input text-black uppercase tracking-widest w-64 text-2xl py-3" placeholder="¿Quiénes somos?"><br>
+                            <button id="btn1" class="game-btn theme-1-wood mt-6 text-xl px-10 py-3">Revelar Cielo</button>
+                        </div>
+                        <div id="stage2" class="hidden flex-col items-center animate-fade-in w-full">
+                            <p class="text-xl text-blue-200 mb-4 text-center">Toca las letras en el orden exacto para trazar la constelación: <span class="font-bold text-yellow-400 tracking-widest">ESTRELLAS</span></p>
+                            <div class="relative bg-blue-950 w-full max-w-lg h-64 rounded-xl border-4 border-blue-800 shadow-[inset_0_0_30px_rgba(0,0,0,0.8)] overflow-hidden" id="sky">
+                            </div>
+                            <div class="mt-4 text-3xl tracking-[0.5em] font-mono text-yellow-400 font-bold min-h-[3rem]" id="prog"></div>
+                        </div>
+                    `;
+
+                    el.querySelector('#btn1').onclick = () => {
+                        const val = el.querySelector('#inp').value.toUpperCase().trim();
+                        if (val === 'ESTRELLAS' || val === 'LAS ESTRELLAS' || val === 'ESTRELLA') {
+                            playSound('click');
+                            el.querySelector('#stage1').classList.add('hidden');
+                            el.querySelector('#stage2').classList.remove('hidden');
+                            el.querySelector('#stage2').classList.add('flex');
+                            initSky();
+                        } else {
+                            playSound('error', true);
+                        }
+                    };
+
+                    const targetWord = "ESTRELLAS";
+                    let currentStep = 0;
+                    
+                    const initSky = () => {
+                        const sky = el.querySelector('#sky');
+                        const letters = [
+                            'E', 'S', 'T', 'R', 'E', 'L', 'L', 'A', 'S',
+                            'X', 'O', 'M', 'P', 'V', 'N', 'C', 'I', 'U'
+                        ];
+                        letters.sort(() => Math.random() - 0.5);
+                        
+                        letters.forEach((l) => {
+                            const d = document.createElement('div');
+                            d.className = 'absolute text-3xl font-bold cursor-pointer transition-all hover:scale-125 hover:text-white text-blue-400 star-letter drop-shadow';
+                            d.innerText = l;
+                            d.style.left = (5 + Math.random() * 85) + '%';
+                            d.style.top = (5 + Math.random() * 80) + '%';
+                            
+                            d.onclick = () => {
+                                if(d.dataset.used) return;
+                                if(d.innerText === targetWord[currentStep]) {
+                                    playSound('click');
+                                    d.dataset.used = 'true';
+                                    d.classList.replace('text-blue-400', 'text-yellow-300');
+                                    d.style.textShadow = '0 0 15px yellow';
+                                    currentStep++;
+                                    el.querySelector('#prog').innerText = targetWord.substring(0, currentStep);
+                                    if(currentStep === targetWord.length) {
+                                        setTimeout(win, 500);
+                                    }
+                                } else {
+                                    playSound('error', true);
+                                    currentStep = 0;
+                                    el.querySelector('#prog').innerText = '';
+                                    sky.querySelectorAll('.star-letter').forEach(s => {
+                                        delete s.dataset.used;
+                                        s.classList.replace('text-yellow-300', 'text-blue-400');
+                                        s.style.textShadow = 'none';
+                                    });
+                                }
+                            };
+                            sky.appendChild(d);
+                        });
+                    };
+                }
+            },
+            { 
+                title: "Duelo de Reflejos", 
+                story: "Una neblina verde te envuelve y los espíritus caídos te atacan muy rápidamente. 'Nuestra condena será la tuya. Solo el disparo más rápido disipará las almas que te atormentan. Haz clic justo al ver al fantasma.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="text-center h-64 flex flex-col justify-between"><div class="flex-1 flex items-center justify-center"><div id="ghost" class="text-8xl opacity-0 transition-opacity drop-shadow-[0_0_15px_rgba(255,255,255,0.8)] filter">👻</div></div><div><button id="btn" class="game-btn theme-1-wood text-3xl px-12 py-6 mb-4">¡DISPARAR!</button></div></div>`;
+                    let active = false; let to1, to2;
+                    const g = el.querySelector('#ghost');
+                    const loop = () => {
+                        to1 = setTimeout(() => {
+                            if(!el.isConnected) return;
+                            active = true; g.style.opacity = 1;
+                            to2 = setTimeout(() => { active=false; g.style.opacity=0; if(el.isConnected) loop(); }, 450);
+                        }, 1000 + Math.random()*2500);
+                    };
+                    loop();
+                    el.querySelector('#btn').onmousedown = () => { if(active) { clearTimeout(to2); g.innerText='💥'; win(); } else playSound('error'); };
+                    el.cleanupFn = () => { clearTimeout(to1); clearTimeout(to2); };
+                }
+            },
+            { 
+                title: "Balanzas de Oro", 
+                story: "Llegas a la armería final. El Espectro del Contramaestre te bloquea el paso hacia tres cofres mágicos. 'Solo uno contiene la llave que liberta, el más pesado de todos. Adivina mi acertijo o muere aquí.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="text-center text-2xl space-y-6 bg-gray-800 p-8 rounded-xl border-2 border-gray-600"><p class="text-red-400 font-bold border-b border-gray-700 pb-2">El cofre Rojo pesa más que el Azul</p><p class="text-green-400 font-bold border-b border-gray-700 pb-2">El cofre Verde pesa menos que el Azul</p><p class="font-black text-3xl mt-8 text-yellow-400">¿Cuál es el más pesado?</p><div class="flex justify-center gap-6 mt-8"><button class="btnR game-btn bg-red-700 border-red-500 hover:bg-red-600 text-white w-32 h-16">Rojo</button><button class="btnA game-btn bg-blue-700 border-blue-500 hover:bg-blue-600 text-white w-32 h-16">Azul</button><button class="btnV game-btn bg-green-700 border-green-500 hover:bg-green-600 text-white w-32 h-16">Verde</button></div></div>`;
+                    el.querySelector('.btnR').onclick = win;
+                    el.querySelector('.btnA').onclick = () => playSound('error', true);
+                    el.querySelector('.btnV').onclick = () => playSound('error', true);
+                }
+            },
+            { 
+                title: "Llaves Maestras", 
+                story: "Frente a ti se yergue la enorme Puerta del Almirante. Tres cerraduras flotan velozmente de un lado a otro. 'La paciencia es la madre de la libertad. Arrastra e inserta cada llave en su momento justo.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="flex gap-12 items-center h-80 w-full"><div class="flex flex-col gap-6 bg-gray-800 p-4 rounded-xl border border-gray-600" id="keys"><div class="text-5xl cursor-grab hover:scale-110 filter drop-shadow" draggable="true" id="k1">🗝️</div><div class="text-5xl cursor-grab hover:scale-110 filter drop-shadow" draggable="true" id="k2">🗝️</div><div class="text-5xl cursor-grab hover:scale-110 filter drop-shadow" draggable="true" id="k3">🗝️</div></div><div class="flex-1 flex flex-col gap-8 relative border-l-4 border-gray-700 pl-8 overflow-hidden"><div class="moving-lock bg-gray-800 border-4 border-gray-500 w-20 h-16 flex items-center justify-center text-3xl rounded-xl dropzone shadow-lg" style="animation-duration: 2s" data-target="k1">🔒</div><div class="moving-lock bg-gray-800 border-4 border-gray-500 w-20 h-16 flex items-center justify-center text-3xl rounded-xl dropzone shadow-lg" style="animation-duration: 1.8s; animation-delay: 0.5s" data-target="k2">🔒</div><div class="moving-lock bg-gray-800 border-4 border-gray-500 w-20 h-16 flex items-center justify-center text-3xl rounded-xl dropzone shadow-lg" style="animation-duration: 2.2s; animation-delay: 0.2s" data-target="k3">🔒</div></div></div>`;
+                    let opened = 0; let dragId = null;
+                    el.querySelectorAll('[draggable]').forEach(k => k.ondragstart = () => dragId = k.id);
+                    el.querySelectorAll('.dropzone').forEach(d => {
+                        d.ondragover = e => e.preventDefault();
+                        d.ondrop = () => {
+                            if(d.dataset.target === dragId && !d.dataset.done) {
+                                d.dataset.done = true; d.innerHTML = '🔓'; d.classList.replace('border-gray-500', 'border-green-500');
+                                document.getElementById(dragId).style.visibility = 'hidden';
+                                opened++; playSound('click'); if(opened===3) setTimeout(win,400);
+                            } else playSound('error');
+                        }
+                    });
+                }
+            },
+            { 
+                title: "El Sacrificio del Capitán", 
+                story: "Has llegado al camarote final. El espíritu del Capitán te exige la ofrenda suprema. 'Resuelve mi último enigma para saber qué busco, y luego entrégamelo para liberarnos a todos.'",
+                init: (el, win) => {
+                    el.innerHTML = `
+                        <div id="stage1" class="text-center animate-fade-in bg-gray-800 p-8 rounded-xl border-4 border-gray-600 w-full max-w-lg mx-auto">
+                            <p class="text-2xl italic text-red-400 mb-6 font-serif">"No es de cristal, pero se puede quebrar con una palabra.<br>No es de oro, pero todos anhelan robarlo.<br>No tiene candado, pero a veces le entregas la llave."</p>
+                            <input type="text" id="inp" class="game-input text-black uppercase tracking-widest w-64 text-2xl py-3" placeholder="¿QUÉ SOY?"><br>
+                            <button id="btn1" class="game-btn theme-1-wood mt-6 px-10 py-3 text-xl">Revelar Ofrenda</button>
+                        </div>
+                        <div id="stage2" class="hidden flex-col items-center animate-fade-in w-full h-80 justify-center gap-12 relative">
+                            <div class="text-8xl drop-shadow-[0_0_20px_red] cursor-grab hover:scale-110 transition-transform z-10" draggable="true" id="ofrenda">❤️</div>
+                            <div class="text-9xl opacity-80 filter drop-shadow-[0_0_10px_gray] dropzone relative transition-transform flex items-center justify-center" id="calavera">
+                                ☠️
+                                <div class="absolute inset-0 m-auto w-12 h-12 bg-transparent rounded-full" style="top:60%" id="chest"></div>
+                            </div>
+                            <p class="absolute bottom-0 text-xl font-bold text-gray-400 bg-gray-900 px-4 py-1 rounded">Arrastra la ofrenda a su dueño...</p>
+                        </div>
+                    `;
+                    el.querySelector('#btn1').onclick = () => {
+                        const val = el.querySelector('#inp').value.toUpperCase().trim();
+                        if (val === 'CORAZON' || val === 'CORAZÓN' || val === 'EL CORAZON') {
+                            playSound('click');
+                            el.querySelector('#stage1').classList.add('hidden');
+                            el.querySelector('#stage2').classList.remove('hidden');
+                            el.querySelector('#stage2').classList.add('flex');
+                        } else {
+                            playSound('error', true);
+                        }
+                    };
+                    const ofrenda = el.querySelector('#ofrenda');
+                    const calavera = el.querySelector('#calavera');
+                    ofrenda.ondragstart = (e) => { e.dataTransfer.setData('text/plain', 'heart'); };
+                    calavera.ondragover = (e) => { e.preventDefault(); calavera.classList.add('scale-110'); };
+                    calavera.ondragleave = () => { calavera.classList.remove('scale-110'); };
+                    calavera.ondrop = (e) => {
+                        e.preventDefault();
+                        calavera.classList.remove('scale-110');
+                        if (e.dataTransfer.getData('text/plain') === 'heart') {
+                            ofrenda.style.display = 'none';
+                            calavera.innerHTML = '💀';
+                            calavera.classList.replace('drop-shadow-[0_0_10px_gray]', 'drop-shadow-[0_0_50px_red]');
+                            playSound('win');
+                            setTimeout(win, 800);
+                        } else playSound('error');
+                    };
+                }
+            }
+        ];
+
+        const g2_levels = [
+            { 
+                title: "Símbolos Ancestrales", 
+                story: "Has cruzado la densa jungla y estás frente al Templo de la Sabiduría. Las puertas de piedra están selladas. 'Alinea los astros usando tu mente para abrir las fauces del templo.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="text-center bg-gray-800 p-8 rounded-2xl border-4 border-gray-600 shadow-xl w-full max-w-lg mx-auto"><div class="flex gap-6 justify-center text-5xl mb-8"><select id="s1" class="bg-gray-700 p-4 rounded-xl border-2 border-gray-500 outline-none"><option>☀️</option><option>🌙</option><option>⭐</option></select><select id="s2" class="bg-gray-700 p-4 rounded-xl border-2 border-gray-500 outline-none"><option>☀️</option><option>🌙</option><option>⭐</option></select><select id="s3" class="bg-gray-700 p-4 rounded-xl border-2 border-gray-500 outline-none"><option>☀️</option><option>🌙</option><option>⭐</option></select></div><button id="btn" class="game-btn theme-2-stone text-2xl px-10">Probar Combinación</button><p id="res" class="mt-6 font-bold text-2xl text-yellow-400 bg-black bg-opacity-30 py-2 rounded inline-block px-6"></p></div>`;
+                    const ans = ['🌙','⭐','☀️'];
+                    el.querySelector('#btn').onclick = () => {
+                        const v = [el.querySelector('#s1').value, el.querySelector('#s2').value, el.querySelector('#s3').value];
+                        let c = 0; for(let i=0;i<3;i++) if(v[i]===ans[i]) c++;
+                        el.querySelector('#res').innerText = `${c} símbolos correctos`;
+                        if(c===3) win(); else playSound('error', true);
+                    };
+                }
+            },
+            { 
+                title: "El Puente de Piedra", 
+                story: "Dentro, te encuentras frente a un abismo oscuro. Un largo puente de baldosas inestables te espera. 'Un paso en falso y caerás al vacío. Observa tu intuición; una piedra firme por fila te revelará el camino seguro.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="grid grid-rows-4 gap-4 w-80 mx-auto" id="grid"></div>`;
+                    const ans = [1,0,2,1]; let curRow = 3; const g = el.querySelector('#grid');
+                    for(let r=0; r<4; r++) { // Extra row for difficulty
+                        const row = document.createElement('div'); row.className = "grid grid-cols-3 gap-4";
+                        for(let c=0; c<3; c++) {
+                            const btn = document.createElement('div'); btn.className = "h-16 bg-gray-600 rounded-xl flex items-center justify-center cursor-pointer hover:bg-gray-500 border-b-4 border-gray-800 shadow-lg text-3xl"; btn.innerText = "🪨";
+                            btn.onclick = () => {
+                                if(r !== curRow) return;
+                                if(c === ans[r]) { playSound('click'); btn.style.background = '#10b981'; btn.style.borderColor = '#047857'; curRow--; if(curRow < 0) setTimeout(win,400); }
+                                else { playSound('error'); el.innerHTML='<p class="text-red-500 text-3xl font-bold mt-10 text-center bg-black bg-opacity-50 py-4 rounded">Te caíste al abismo. Reiniciando...</p>'; } 
+                            };
+                            row.appendChild(btn);
+                        }
+                        g.appendChild(row);
+                    }
+                }
+            },
+            { 
+                title: "Engranajes de Oro", 
+                story: "Un enorme mecanismo de oro macizo bloquea el corredor. Tres engranajes giran desenfrenadamente. 'Solo cuando las tres marcas rojas apunten sincronizadas hacia los cielos, los dioses te dejarán pasar.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="flex gap-8 justify-center items-center h-64 bg-gray-800 rounded-2xl border-4 border-yellow-600 p-8 shadow-inner w-full max-w-xl mx-auto"><div class="gear w-32 h-32 rounded-full border-8 border-yellow-500 relative cursor-pointer flex items-center justify-center text-4xl shadow-[0_0_15px_rgba(234,179,8,0.3)] bg-gray-700" data-speed="3.5"><div class="w-6 h-6 bg-red-500 rounded-full absolute -top-3 shadow-md border-2 border-white"></div>⚙️</div><div class="gear w-32 h-32 rounded-full border-8 border-yellow-500 relative cursor-pointer flex items-center justify-center text-4xl shadow-[0_0_15px_rgba(234,179,8,0.3)] bg-gray-700" data-speed="-4.5"><div class="w-6 h-6 bg-red-500 rounded-full absolute -top-3 shadow-md border-2 border-white"></div>⚙️</div><div class="gear w-32 h-32 rounded-full border-8 border-yellow-500 relative cursor-pointer flex items-center justify-center text-4xl shadow-[0_0_15px_rgba(234,179,8,0.3)] bg-gray-700" data-speed="5.5"><div class="w-6 h-6 bg-red-500 rounded-full absolute -top-3 shadow-md border-2 border-white"></div>⚙️</div></div>`;
+                    let stopped = 0; const gears = el.querySelectorAll('.gear');
+                    const states = Array.from(gears).map(g => ({ ang: 0, speed: parseFloat(g.dataset.speed), active: true }));
+                    const iv = setInterval(()=>{
+                        gears.forEach((g,i)=>{ if(states[i].active) { states[i].ang = (states[i].ang + states[i].speed) % 360; g.style.transform = `rotate(${states[i].ang}deg)`; } });
+                    }, 20);
+                    gears.forEach((g,i) => {
+                        g.onclick = () => {
+                            if(!states[i].active) return;
+                            states[i].active = false; stopped++; playSound('click');
+                            g.classList.replace('bg-gray-700', 'bg-gray-600');
+                            if(stopped === 3) {
+                                clearInterval(iv);
+                                let ok = true; states.forEach(s => { let n = Math.abs(s.ang%360); if(n>20 && n<340) ok=false; });
+                                if(ok) setTimeout(win,500); else playSound('error');
+                            }
+                        }
+                    });
+                    el.cleanupFn = () => clearInterval(iv);
+                }
+            },
+            { 
+                title: "La Cascada", 
+                story: "La sala se inunda rápidamente. Un medidor de agua milenario marca tu destino oscilando a gran velocidad. 'Tres cuartas partes de la copa debes llenar. Ni una gota más, ni una gota menos o te ahogarás.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="w-full max-w-xl mx-auto h-16 bg-gray-800 rounded-full border-4 border-blue-400 p-1 relative shadow-inner overflow-hidden"><div id="water" class="h-full bg-gradient-to-r from-blue-600 to-blue-400 w-0 transition-all duration-75 rounded-full"></div><div class="absolute top-0 bottom-0 left-[75%] w-2 bg-red-500 z-10 shadow-[0_0_10px_red]"></div></div><div class="text-center"><button id="btn" class="game-btn theme-2-stone mt-10 text-3xl px-12 py-4">Sellar Válvula</button></div>`;
+                    let w = 0, dir = 1; const bar = el.querySelector('#water');
+                    const iv = setInterval(()=>{ w += dir*2; if(w>100||w<0) dir*=-1; bar.style.width = w+'%'; }, 20);
+                    el.querySelector('#btn').onclick = () => {
+                        clearInterval(iv);
+                        if(Math.abs(w-75) <= 3) win(); else playSound('error');
+                    };
+                    el.cleanupFn = () => clearInterval(iv);
+                }
+            },
+            { 
+                title: "Jeroglíficos", 
+                story: "Las enormes paredes de piedra están cubiertas de grabados matemáticos que ocultan ofrendas para los dioses. 'Si conoces el valor de la naturaleza, desvelarás cuánto vale el dulce fruto curvo.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="text-4xl text-center space-y-6 bg-gray-800 p-8 rounded-2xl shadow-xl font-mono w-full max-w-lg mx-auto"><p class="bg-gray-700 py-2 rounded">🍎 + 🍎 = 10</p><p class="bg-gray-700 py-2 rounded">🍎 * 🍌 = 15</p><p class="mt-8 font-bold text-yellow-400 flex items-center justify-center gap-4">🍌 = <input type="number" id="inp" class="w-24 game-input text-center bg-gray-900 text-yellow-400 border-yellow-500 border-4"></p><button id="btn" class="game-btn theme-2-stone text-2xl mt-8 w-full">Resolver Tablilla</button></div>`;
+                    el.querySelector('#btn').onclick = () => { if(el.querySelector('#inp').value === '3') win(); else playSound('error', true); };
+                }
+            },
+            { 
+                title: "El Ojo del Ídolo", 
+                story: "Entras al oscuro Santuario de las Miradas. Nueve ídolos malditos te observan fijamente en la penumbra. 'Aquel que logre seguir la escurridiza chispa de la vida cuatro veces seguidas, demostrará ser digno.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="grid grid-cols-3 gap-4 w-72 mx-auto bg-gray-900 p-4 rounded-xl border-4 border-gray-700 shadow-2xl" id="grid"></div>`;
+                    const g = el.querySelector('#grid');
+                    for(let i=0;i<9;i++) { const d = document.createElement('div'); d.className='w-20 h-20 bg-gray-800 flex items-center justify-center text-5xl rounded-lg cursor-pointer transition-colors'; d.innerText='🗿'; g.appendChild(d); }
+                    let lit = -1, clicks = 0;
+                    const loop = () => {
+                        if(lit!==-1) { g.children[lit].style.background = '#1f2937'; g.children[lit].style.boxShadow = 'none'; }
+                        lit = Math.floor(Math.random()*9);
+                        g.children[lit].style.background = '#fbbf24'; g.children[lit].style.boxShadow = '0 0 20px #fbbf24';
+                    };
+                    let iv = setInterval(loop, 800); loop();
+                    Array.from(g.children).forEach((c,i) => c.onmousedown = () => {
+                        if(i === lit) { clicks++; if(clicks===4){ clearInterval(iv); win(); } else { playSound('click'); loop(); clearInterval(iv); iv = setInterval(loop, Math.max(350, 800 - clicks*100)); } }
+                        else { playSound('error'); clicks=0; }
+                    });
+                    el.cleanupFn = () => clearInterval(iv);
+                }
+            },
+            { 
+                title: "Laberinto de Tinta", 
+                story: "Una gran mesa de piedra tallada contiene un surco profundo relleno de tinta venenosa. 'Guía el orbe dorado por el sendero oscuro con las flechas direccionales. Un mínimo roce contra los muros y tu viaje terminará.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="relative w-80 h-80 bg-gray-800 mx-auto border-4 border-gray-600 rounded shadow-inner" id="maze"><div class="absolute w-4 h-4 bg-yellow-400 rounded-full shadow-[0_0_10px_yellow]" id="ball" style="left:10px;top:10px"></div><div class="absolute w-12 h-12 bg-green-500 border-2 border-green-300 rounded" style="right:10px;bottom:10px" id="goal"></div>
+                    <div class="absolute bg-gray-600 wall rounded" style="left:50px;top:0;width:15px;height:260px"></div>
+                    <div class="absolute bg-gray-600 wall rounded" style="left:110px;bottom:0;width:15px;height:260px"></div>
+                    <div class="absolute bg-gray-600 wall rounded" style="left:170px;top:0;width:15px;height:260px"></div>
+                    <div class="absolute bg-gray-600 wall rounded" style="left:230px;bottom:0;width:15px;height:260px"></div>
+                    </div>`;
+                    let bx=10, by=10; const b = el.querySelector('#ball');
+                    const listener = (e) => {
+                        if(['ArrowRight','ArrowLeft','ArrowUp','ArrowDown'].includes(e.key)) e.preventDefault();
+                        if(e.key==='ArrowRight') bx+=8; else if(e.key==='ArrowLeft') bx-=8; else if(e.key==='ArrowUp') by-=8; else if(e.key==='ArrowDown') by+=8;
+                        bx=Math.max(0,Math.min(bx, 300)); by=Math.max(0,Math.min(by, 300));
+                        let hit = false;
+                        if(bx>35 && bx<65 && by<260) hit=true;
+                        if(bx>95 && bx<125 && by>40) hit=true;
+                        if(bx>155 && bx<185 && by<260) hit=true;
+                        if(bx>215 && bx<245 && by>40) hit=true;
+                        if(hit) { bx=10; by=10; playSound('error'); }
+                        b.style.left = bx+'px'; b.style.top = by+'px';
+                        if(bx>260 && by>260) { document.removeEventListener('keydown', listener); win(); }
+                    };
+                    document.addEventListener('keydown', listener);
+                    el.cleanupFn = () => document.removeEventListener('keydown', listener);
+                }
+            },
+            { 
+                title: "Peso de la Verdad", 
+                story: "Un altar de la balanza mística exige un tributo perfectamente equilibrado. Cuatro deidades descansan desordenadas. 'El orden de la vida es simple: desde el ser más humilde y bajo, hasta el más grandioso y colosal.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="flex gap-8 items-end justify-center h-64 border-b-4 border-gray-600 pb-4 bg-gray-800 rounded-t-xl pt-8" id="idols"><div class="cursor-grab active:cursor-grabbing hover:scale-105 filter drop-shadow transition-transform" draggable="true" id="i2" style="font-size:4rem">🗿</div><div class="cursor-grab active:cursor-grabbing hover:scale-105 filter drop-shadow transition-transform" draggable="true" id="i4" style="font-size:7rem">🗿</div><div class="cursor-grab active:cursor-grabbing hover:scale-105 filter drop-shadow transition-transform" draggable="true" id="i1" style="font-size:2.5rem">🗿</div><div class="cursor-grab active:cursor-grabbing hover:scale-105 filter drop-shadow transition-transform" draggable="true" id="i3" style="font-size:5.5rem">🗿</div></div><div class="text-center mt-8"><button id="btn" class="game-btn theme-2-stone text-2xl px-12">Verificar Altar</button></div>`;
+                    let dragSrc = null; const cont = el.querySelector('#idols');
+                    cont.querySelectorAll('div').forEach(d => {
+                        d.ondragstart = () => dragSrc = d; d.ondragover = e => e.preventDefault();
+                        d.ondrop = () => { if(dragSrc !== d) { const all = Array.from(cont.children); if(all.indexOf(dragSrc) < all.indexOf(d)) d.after(dragSrc); else d.before(dragSrc); playSound('click'); } };
+                    });
+                    el.querySelector('#btn').onclick = () => { if(Array.from(cont.children).map(n=>n.id).join('') === 'i1i2i3i4') win(); else playSound('error'); };
+                }
+            },
+            { 
+                title: "Reflejo Perfecto", 
+                story: "Te acercas al hermoso Estanque de las Revelaciones. 'El agua divina solo se apartará si logras crear una simetría absoluta. Dibuja el reflejo exacto de las constelaciones en la superficie del estanque.'",
+                init: (el, win) => {
+                    el.innerHTML = `
+                        <div class="flex gap-4 md:gap-12 justify-center items-center">
+                            <div>
+                                <p class="text-center font-bold text-blue-300 mb-4">El Cielo</p>
+                                <div class="grid grid-cols-3 gap-2 bg-gray-900 p-3 rounded-lg border-4 border-gray-600" id="sky"></div>
+                            </div>
+                            <div class="text-4xl md:text-6xl text-gray-500">🪞</div>
+                            <div>
+                                <p class="text-center font-bold text-blue-300 mb-4">Tu Reflejo</p>
+                                <div class="grid grid-cols-3 gap-2 bg-blue-900 p-3 rounded-lg border-4 border-blue-500" id="pond"></div>
+                            </div>
+                        </div>
+                        <div class="text-center mt-8">
+                            <button id="btn" class="game-btn theme-2-stone text-2xl px-12 py-3">Verificar Reflejo</button>
+                        </div>
+                    `;
+                    const sky = el.querySelector('#sky');
+                    const pond = el.querySelector('#pond');
+                    
+                    const pattern = [
+                        1, 0, 1,
+                        0, 1, 1,
+                        1, 0, 0
+                    ];
+                    const mirror = [
+                        1, 0, 1,
+                        1, 1, 0,
+                        0, 0, 1
+                    ];
+                    
+                    let state = [0,0,0,0,0,0,0,0,0];
+                    
+                    for(let i=0; i<9; i++) {
+                        const sc = document.createElement('div');
+                        sc.className = `w-12 h-12 rounded ${pattern[i] ? 'bg-yellow-400 shadow-[0_0_10px_yellow]' : 'bg-gray-700'}`;
+                        sky.appendChild(sc);
+                        
+                        const pc = document.createElement('div');
+                        pc.className = 'w-12 h-12 rounded bg-blue-800 cursor-pointer hover:bg-blue-700 transition-colors border-2 border-blue-600';
+                        pc.onclick = () => {
+                            playSound('click');
+                            state[i] = state[i] ? 0 : 1;
+                            pc.className = `w-12 h-12 rounded cursor-pointer transition-colors border-2 border-blue-600 ${state[i] ? 'bg-yellow-300 shadow-[0_0_15px_white]' : 'bg-blue-800 hover:bg-blue-700'}`;
+                        };
+                        pond.appendChild(pc);
+                    }
+                    
+                    el.querySelector('#btn').onclick = () => {
+                        let ok = true;
+                        for(let i=0; i<9; i++) { if(state[i] !== mirror[i]) ok = false; }
+                        if(ok) win(); else playSound('error', true);
+                    };
+                }
+            },
+            { 
+                title: "La Palabra Sagrada", 
+                story: "Has llegado a las profundidades del templo. Todo queda en silencio absoluto hasta que una voz retumba en las paredes respondiendo a tus propios pasos. 'Si adivinas mi naturaleza, el conocimiento absoluto será tuyo.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="text-center bg-gray-800 p-12 rounded-3xl border-4 border-gray-600 shadow-2xl"><p class="text-4xl mb-10 font-serif italic text-yellow-200">"No tengo voz... pero siempre respondo"</p><input type="text" id="inp" class="game-input text-black uppercase w-64 text-3xl py-4" placeholder="¿Quién soy?"><br><button id="btn" class="game-btn theme-2-stone mt-10 text-3xl px-16 py-4">Hablar al Abismo</button></div>`;
+                    el.querySelector('#btn').onclick = () => { const val = el.querySelector('#inp').value.toUpperCase().trim(); if(val === 'ECO' || val === 'EL ECO') win(); else playSound('error', true); };
+                }
+            }
+        ];
+
+        const g3_levels = [
+            { 
+                title: "Tinta Invisible", 
+                story: "Encuentras un viejo pergamino ennegrecido. 'La tinta de calamar oscurece el inicio de tu viaje. Ráspala con el dedo para revelar la latitud inicial secreta.'",
+                init: (el, win) => {
+                    window.GS = window.GS || {};
+                    window.GS.c_lat = Math.floor(20 + Math.random() * 70);
+                    el.innerHTML = `<div class="relative w-80 h-48 mx-auto border-4 border-red-900 rounded shadow-2xl overflow-hidden bg-yellow-100 cursor-pointer"><div class="absolute inset-0 flex items-center justify-center text-8xl text-red-800 font-serif font-black opacity-80" style="letter-spacing: -5px">${window.GS.c_lat}</div><canvas id="cvs" width="312" height="184" class="absolute inset-0 cursor-crosshair"></canvas></div><div class="text-center mt-8 flex justify-center items-center gap-4"><input id="inp" type="number" class="w-32 game-input text-3xl py-2" placeholder="--"><button id="btn" class="game-btn theme-3-wax text-2xl py-2 px-8">Fijar Latitud</button></div>`;
+                    const cvs = el.querySelector('#cvs'), ctx = cvs.getContext('2d');
+                    ctx.fillStyle='#111'; ctx.fillRect(0,0,320,192);
+                    let isDown=false; const down = ()=>isDown=true, up = ()=>isDown=false;
+                    const move = (e) => {
+                        if(!isDown) return; const r = cvs.getBoundingClientRect(); ctx.globalCompositeOperation = 'destination-out';
+                        ctx.beginPath(); ctx.arc(e.clientX-r.left, e.clientY-r.top, 25, 0, Math.PI*2); ctx.fill();
+                    };
+                    cvs.addEventListener('mousedown', down); document.addEventListener('mouseup', up); cvs.addEventListener('mousemove', move);
+                    el.querySelector('#btn').onclick = () => { if(parseInt(el.querySelector('#inp').value) === window.GS.c_lat) win(); else playSound('error', true); };
+                    el.cleanupFn = () => document.removeEventListener('mouseup', up);
+                }
+            },
+            { 
+                title: "Zoom de Mapa", 
+                story: () => `La brújula confirma que tu latitud inicial es ${window.GS.c_lat}°. 'Esa línea cruza exactamente por el centro del viejo imperio. Acerca tu vista y selecciónalo.'`,
+                init: (el, win) => {
+                    el.innerHTML = `<div class="text-center flex flex-col items-center"><div class="w-80 h-80 bg-blue-100 border-4 border-red-900 mx-auto overflow-hidden relative rounded-full shadow-2xl flex items-center justify-center cursor-pointer hover:bg-blue-200 transition-colors">
+                        <svg viewBox="0 0 100 100" class="w-[350%] h-[350%] fill-yellow-600 stroke-red-800 stroke-[0.5]" style="transform: translate(-10%, -15%)">
+                            <path d="M42,12 L50,15 L55,25 L60,40 L70,55 L75,70 L65,85 L50,80 L55,70 L45,60 L40,50 L35,35 Z"/>
+                        </svg>
+                        <div class="absolute inset-0 shadow-[inset_0_0_50px_rgba(0,0,0,0.5)] rounded-full pointer-events-none"></div>
+                    </div>
+                    <div class="flex gap-6 justify-center mt-10 w-full max-w-md"><button class="btn-right game-btn theme-3-wax flex-1 text-2xl py-4">Italia</button><button class="btn-wrong game-btn theme-3-wax flex-1 text-2xl py-4" onclick="playSound('error', true)">Francia</button><button class="btn-wrong game-btn theme-3-wax flex-1 text-2xl py-4" onclick="playSound('error', true)">Grecia</button></div></div>`;
+                    el.querySelectorAll('.btn-right')[0].onclick = win;
+                }
+            },
+            { 
+                title: "Líneas de Latitud", 
+                story: () => `Desde Italia (Latitud ${window.GS.c_lat}°), trazas tu ruta. 'Ordena los siguientes destinos arrastrándolos de Norte a Sur para no perderte.'`,
+                init: (el, win) => {
+                    el.innerHTML = `<div class="flex flex-col gap-3 w-72 mx-auto" id="list"><div class="bg-yellow-200 border-2 border-red-900 p-4 cursor-grab active:cursor-grabbing font-bold text-xl text-center rounded text-black shadow hover:bg-yellow-300 transition-colors" draggable="true" id="c2">🗽 Nueva York</div><div class="bg-yellow-200 border-2 border-red-900 p-4 cursor-grab active:cursor-grabbing font-bold text-xl text-center rounded text-black shadow hover:bg-yellow-300 transition-colors" draggable="true" id="c4">🥩 Buenos Aires</div><div class="bg-yellow-200 border-2 border-red-900 p-4 cursor-grab active:cursor-grabbing font-bold text-xl text-center rounded text-black shadow hover:bg-yellow-300 transition-colors" draggable="true" id="c1">❄️ Oslo</div><div class="bg-yellow-200 border-2 border-red-900 p-4 cursor-grab active:cursor-grabbing font-bold text-xl text-center rounded text-black shadow hover:bg-yellow-300 transition-colors" draggable="true" id="c5">🐧 Ushuaia</div><div class="bg-yellow-200 border-2 border-red-900 p-4 cursor-grab active:cursor-grabbing font-bold text-xl text-center rounded text-black shadow hover:bg-yellow-300 transition-colors" draggable="true" id="c3">🌋 Quito</div></div><div class="text-center mt-8"><button id="btn" class="game-btn theme-3-wax text-2xl px-12 py-3">Verificar Ruta</button></div>`;
+                    let dragSrc = null; const cont = el.querySelector('#list');
+                    cont.querySelectorAll('div').forEach(d => {
+                        d.ondragstart = () => dragSrc = d; d.ondragover = e => e.preventDefault();
+                        d.ondrop = () => { if(dragSrc !== d) { const all = Array.from(cont.children); if(all.indexOf(dragSrc) < all.indexOf(d)) d.after(dragSrc); else d.before(dragSrc); playSound('click'); } };
+                    });
+                    el.querySelector('#btn').onclick = () => { if(Array.from(cont.children).map(n=>n.id).join('') === 'c1c2c3c4c5') win(); else playSound('error'); };
+                }
+            },
+            { 
+                title: "Sello de Rey Pingüino", 
+                story: "El puerto final de la lista fue Ushuaia, tierra de pingüinos. 'Las autoridades exigen el sello real para zarpar a aguas desconocidas. Restáuralo en la cera.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="relative w-full max-w-md h-80 mx-auto bg-yellow-100 bg-opacity-20 rounded-xl border-2 border-dashed border-red-900"><div class="absolute w-32 h-32 border-4 border-dashed border-red-900 rounded-full flex items-center justify-center font-bold text-red-900 opacity-50 z-0" style="left:50%; top:50%; transform:translate(-50%,-50%)" id="zone">MOLDE</div><div id="p1" class="absolute w-16 h-16 bg-red-700 rounded-tl-full cursor-grab active:cursor-grabbing piece shadow-lg hover:scale-110 transition-transform z-10" style="left:10%;top:10%" draggable="true" data-quad="1"></div><div id="p2" class="absolute w-16 h-16 bg-red-700 rounded-tr-full cursor-grab active:cursor-grabbing piece shadow-lg hover:scale-110 transition-transform z-10" style="right:10%;top:10%" draggable="true" data-quad="2"></div><div id="p3" class="absolute w-16 h-16 bg-red-700 rounded-bl-full cursor-grab active:cursor-grabbing piece shadow-lg hover:scale-110 transition-transform z-10" style="left:10%;bottom:10%" draggable="true" data-quad="3"></div><div id="p4" class="absolute w-16 h-16 bg-red-700 rounded-br-full cursor-grab active:cursor-grabbing piece shadow-lg hover:scale-110 transition-transform z-10" style="right:10%;bottom:10%" draggable="true" data-quad="4"></div></div>`;
+                    let count=0, dragId=null; const zone = el.querySelector('#zone');
+                    el.querySelectorAll('.piece').forEach(p => p.ondragstart = () => dragId = p);
+                    zone.ondragover = e => e.preventDefault();
+                    zone.ondrop = () => {
+                        const p = el.querySelector('#'+dragId.id);
+                        if(p && !p.dataset.placed) {
+                            p.dataset.placed = true; p.style.position = 'absolute'; p.style.margin = '0'; p.ondragstart = null; p.style.cursor = 'default'; p.classList.remove('hover:scale-110');
+                            let q = p.dataset.quad;
+                            if(q==='1') { p.style.left='0'; p.style.top='0'; } if(q==='2') { p.style.right='0'; p.style.top='0'; p.style.left='auto'; }
+                            if(q==='3') { p.style.left='0'; p.style.bottom='0'; p.style.top='auto'; } if(q==='4') { p.style.right='0'; p.style.bottom='0'; p.style.top='auto'; p.style.left='auto'; }
+                            zone.appendChild(p); playSound('click'); count++; 
+                            if(count===4) { zone.classList.remove('border-dashed'); zone.classList.add('bg-red-800', 'text-white', 'text-5xl', 'shadow-[0_0_30px_red]'); zone.innerHTML = '🐧'; setTimeout(win, 800); }
+                        }
+                    };
+                }
+            },
+            { 
+                title: "El Giro del Mundo",
+                story: "Autorizado por el sello del Pingüino, zarpas al sur profundo. 'La tormenta invirtió los polos magnéticos. Gira el globo hasta que la tierra de los pingüinos (Sur) quede arriba.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="text-center"><div class="w-64 h-64 mx-auto rounded-full border-8 border-red-900 shadow-[0_0_30px_rgba(0,0,0,0.5)] relative overflow-hidden bg-blue-400 transition-transform duration-500 flex items-center justify-center" id="globe" style="transform: rotate(0deg)"><div class="text-[10rem] drop-shadow-lg leading-none" style="transform: scale(1.3) translateY(5%)">🌍</div></div><div class="flex justify-center gap-4 mt-8"><button id="btnL" class="game-btn theme-3-wax text-2xl px-6 py-2">⬅️ Girar</button><button id="btnR" class="game-btn theme-3-wax text-2xl px-6 py-2">Girar ➡️</button></div><button id="btnC" class="game-btn theme-3-wax mt-6 text-xl px-12 py-3">Confirmar Sur Arriba</button></div>`;
+                    let ang = 0; const globe = el.querySelector('#globe');
+                    el.querySelector('#btnL').onclick = () => { playSound('click'); ang-=45; globe.style.transform=`rotate(${ang}deg)`; };
+                    el.querySelector('#btnR').onclick = () => { playSound('click'); ang+=45; globe.style.transform=`rotate(${ang}deg)`; };
+                    el.querySelector('#btnC').onclick = () => {
+                        let finalAng = ((ang % 360) + 360) % 360;
+                        if(finalAng === 180) win(); else playSound('error', true); // 180 means upside down
+                    };
+                }
+            },
+            {
+                title: "El Código de Banderas",
+                story: "Navegando con el mapa invertido llegas a aguas desconocidas. 'Identifícate ante las naves extrañas izando la bandera blanca y roja para demostrar intenciones pacíficas.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="flex justify-center gap-6 mt-8"><div class="w-32 h-20 bg-blue-600 border-4 border-black cursor-pointer hover:scale-110 btn-wrong shadow-lg transition-transform"></div><div class="w-32 h-20 bg-red-600 border-4 border-black cursor-pointer hover:scale-110 btn-right flex items-center justify-center shadow-lg transition-transform"><div class="w-full h-6 bg-white"></div></div><div class="w-32 h-20 bg-yellow-400 border-4 border-black cursor-pointer hover:scale-110 btn-wrong flex items-center justify-center shadow-lg transition-transform"><div class="w-10 h-10 bg-black rounded-full"></div></div></div>`;
+                    el.querySelectorAll('.btn-wrong').forEach(b => b.onclick = () => playSound('error', true));
+                    el.querySelector('.btn-right').onclick = win;
+                }
+            },
+            {
+                title: "El Catalejo",
+                story: "La bandera pacífica te salva. Al sur asoma una isla con forma de criatura que lleva su casa a cuestas. 'Enfoca tu catalejo y transcribe el nombre del animal que forma esta isla tortuosa.'",
+                init: (el, win) => {
+                    el.innerHTML = `<div class="text-center"><div class="w-64 h-64 mx-auto rounded-full border-8 border-yellow-700 bg-blue-200 overflow-hidden shadow-[inset_0_0_20px_rgba(0,0,0,0.5)] flex items-center justify-center"><div id="view" class="text-5xl font-serif text-black font-bold" style="filter: blur(15px); transform: scale(1.5);">TORTUGA</div></div><input type="range" id="slider" min="0" max="100" value="0" class="w-64 mt-8"><br><input type="text" id="inp" class="game-input text-black uppercase w-48 mt-4 text-xl py-2" placeholder="ISLA..."><button id="btn" class="game-btn theme-3-wax mt-4 px-8 py-2 text-xl">Gritar Tierra</button></div>`;
+                    const view = el.querySelector('#view');
+                    el.querySelector('#slider').oninput = (e) => {
+                        let val = e.target.value; let blur = Math.abs(val - 60) / 3; view.style.filter = `blur(${blur}px)`;
+                    };
+                    el.querySelector('#btn').onclick = () => {
+                        if(el.querySelector('#inp').value.toUpperCase().trim() === 'TORTUGA') { window.GS.c_isla = 'TORTUGA'; win(); }
+                        else playSound('error', true);
+                    };
+                }
+            },
+            {
+                title: "Continentes Perdidos",
+                story: () => `Desembarcas en la Isla ${window.GS.c_isla}. Allí hallas un mapa tallado con una forma inconfundible. 'Reconoce la forma de este continente y selecciónalo para ubicarte.'`,
+                init: (el, win) => {
+                    el.innerHTML = `<div class="text-center"><p class="text-2xl font-bold mb-6 text-red-900 bg-yellow-200 inline-block px-6 py-2 rounded-xl border border-red-800">¿Qué continente es este?</p><svg viewBox="0 0 100 100" class="w-48 h-48 mx-auto fill-yellow-600 stroke-red-900 stroke-1 drop-shadow-xl"><path d="M40,10 L60,15 L70,30 L60,50 L50,80 L40,90 L30,70 L20,40 Z"/></svg><div class="grid grid-cols-2 gap-4 mt-8 w-80 mx-auto"><button class="btn-wrong game-btn theme-3-wax py-3 text-xl">Europa</button><button class="btn-right game-btn theme-3-wax py-3 text-xl">Sudamérica</button><button class="btn-wrong game-btn theme-3-wax py-3 text-xl">Asia</button><button class="btn-wrong game-btn theme-3-wax py-3 text-xl">África</button></div></div>`;
+                    el.querySelectorAll('.btn-wrong').forEach(b => b.onclick = () => playSound('error', true));
+                    el.querySelector('.btn-right').onclick = win;
+                }
+            },
+            {
+                title: "Calculando la Marea",
+                story: () => `Las rocas afiladas de la Isla ${window.GS.c_isla} amenazan el barco. 'Espera a que el nivel del agua rebase la línea roja para cruzar el arrecife con seguridad.'`,
+                init: (el, win) => {
+                    el.innerHTML = `<div class="w-64 h-64 mx-auto border-4 border-gray-800 bg-blue-300 relative overflow-hidden rounded shadow-inner"><div id="water" class="absolute bottom-0 left-0 w-full bg-blue-700 opacity-80 transition-all duration-75" style="height:0%"></div><div class="absolute top-[20%] left-0 w-full border-t-4 border-dashed border-red-500 z-10"></div><div class="absolute text-5xl z-0" style="bottom:10%; left:50%; transform:translateX(-50%)">🪨</div></div><button id="btn" class="game-btn theme-3-wax text-3xl px-12 py-4 mt-8 mx-auto block">¡CRUZAR!</button>`;
+                    let h = 0, dir = 1; const wBar = el.querySelector('#water');
+                    const iv = setInterval(()=>{ h+=dir*2.5; if(h>100||h<0) dir*=-1; wBar.style.height=h+'%'; }, 35);
+                    el.querySelector('#btn').onclick = () => { clearInterval(iv); if(h > 80) win(); else playSound('error'); };
+                    el.cleanupFn = () => clearInterval(iv);
+                }
+            },
+            { 
+                title: "La Ruta Final", 
+                story: () => `Tu aventura que inició en la latitud ${window.GS.c_lat}° culmina aquí. 'Último reto: Une TODOS los destinos del mapa arrastrando el pincel desde el inicio (verde) hasta el final (rojo) sin cruzar tu propio trazo.'`,
+                init: (el, win) => {
+                    el.innerHTML = `<div class="grid grid-cols-3 gap-6 w-72 mx-auto bg-yellow-100 p-8 rounded-xl border-2 border-red-900 shadow-2xl relative" id="grid"></div>`;
+                    const g = el.querySelector('#grid');
+                    for(let i=0;i<9;i++) {
+                        const d = document.createElement('div'); d.className='w-16 h-16 rounded-full flex items-center justify-center text-3xl bg-gray-400 dot shadow-inner border-4 border-gray-500 cursor-pointer transition-colors'; d.dataset.idx = i;
+                        if(i===0) d.innerHTML = '🟢'; if(i===8) d.innerHTML = '🔴';
+                        g.appendChild(d);
+                    }
+                    let path=[], isDrawing=false; const dots = el.querySelectorAll('.dot');
+                    const clear = () => { path=[]; dots.forEach((d,i)=>{ if(i!==0 && i!==8) d.style.background='#9ca3af'; }); };
+                    dots.forEach(d => {
+                        d.onmousedown = () => { if(d.dataset.idx==='0') { isDrawing=true; clear(); path.push(0); d.style.background='#111827'; playSound('click'); } };
+                        d.onmouseenter = () => {
+                            if(!isDrawing) return; const idx = parseInt(d.dataset.idx), last = path[path.length-1];
+                            const r1 = Math.floor(last/3), c1 = last%3, r2 = Math.floor(idx/3), c2 = idx%3;
+                            if(Math.abs(r1-r2) + Math.abs(c1-c2) === 1 && !path.includes(idx)) {
+                                path.push(idx); d.style.background='#111827'; playSound('click');
+                                if(idx===8 && path.length===9) { isDrawing=false; d.style.background='#10b981'; setTimeout(win,600); }
+                                else if(idx===8 && path.length!==9) { isDrawing=false; playSound('error'); clear(); }
+                            } else if(idx !== last) { isDrawing=false; playSound('error'); clear(); }
+                        };
+                    });
+                    const up = () => { if(isDrawing){ isDrawing=false; clear(); } };
+                    window.addEventListener('mouseup', up);
+                    el.cleanupFn = () => window.removeEventListener('mouseup', up);
+                }
+            }
+        ];
+
+        const g4_levels = [
+            { title: "Arranque en Frío", story: "El Reactor Cero está apagado tras la falla crítica. Tienes que bombear el cebador manual 10 veces rápidamente.", init: (el, win) => { el.innerHTML=`<button id="b" class="game-btn theme-4-cyber text-3xl px-12 py-6 rounded-full border-4 border-cyan-400">PULSAR 0/10</button>`; let c=0; el.querySelector('#b').onclick=()=>{ c++; el.querySelector('#b').innerText=`PULSAR ${c}/10`; playSound('click'); if(c===10) win(); }; } },
+            { title: "Autenticación Óptica", story: "El sistema de IA principal pide una prueba de humanidad y reconocimiento de patrones geométricos.", init: (el, win) => { el.innerHTML=''; const cont = document.createElement('div'); cont.className = "flex gap-4 justify-center"; [1,1,1,0].sort(()=>Math.random()-0.5).forEach(x => { const d = document.createElement('div'); d.className = `w-16 h-16 bg-cyan-500 cursor-pointer shadow-[0_0_15px_cyan] ${x?'rounded-full hover:scale-110':'rounded-md hover:scale-110'}`; d.onclick = () => { if(x) playSound('error', true); else win(); }; cont.appendChild(d); }); el.appendChild(cont); } },
+            { title: "Filtrado de Paquetes", story: "Un virus bloquea la conexión troncal. Atrapa al troyano (Rojo) esquivando los paquetes sanos.", init: (el, win) => { el.innerHTML=`<div class="relative w-80 h-80 bg-gray-900 border-2 border-cyan-500 rounded mx-auto overflow-hidden shadow-inner" id="box"></div>`; const box=el.querySelector('#box'); let iv=setInterval(()=>{ const d=document.createElement('div'); const isBad=Math.random()<0.2; d.className=`absolute w-8 h-8 rounded ${isBad?'bg-red-500':'bg-green-500'} cursor-pointer hover:scale-110`; d.style.left=Math.random()*90+'%'; d.style.top='-10%'; box.appendChild(d); let y=-10, mov=setInterval(()=>{ y+=1.5; d.style.top=y+'%'; if(y>100){ clearInterval(mov); d.remove(); } },20); d.onclick=()=>{ if(isBad){ clearInterval(iv); clearInterval(mov); win(); } else playSound('error'); }; }, 400); el.cleanupFn=()=>clearInterval(iv); } },
+            { title: "Alineación de Frecuencias", story: "Sincroniza la frecuencia de onda de la antena exactamente al 50% de capacidad.", init: (el, win) => { el.innerHTML=`<input type="range" id="sl" min="0" max="100" value="0" class="w-64"><br><button id="btn" class="game-btn theme-4-cyber mt-8 px-12">Sincronizar</button>`; el.querySelector('#btn').onclick=()=>el.querySelector('#sl').value==='50'?win():playSound('error', true); } },
+            { title: "Reinicio del Motor", story: "El motor secundario requiere energía. Activa SOLO los relés de voltaje IMPAR para evitar una sobrecarga.", init: (el, win) => { el.innerHTML=`<div class="flex gap-4 justify-center" id="g">`+[12, 7, 24, 15, 3].map(v=>`<button class="bg-gray-800 border-4 border-gray-600 rounded-xl w-20 h-20 text-2xl font-bold text-cyan-500 cursor-pointer transition-colors shadow-lg" data-v="${v}">${v}V</button>`).join('')+`</div><button id="btn" class="mt-8 game-btn theme-4-cyber px-12 text-2xl">Encender Motor</button>`; el.querySelectorAll('#g button').forEach(b=>b.onclick=()=>{ playSound('click'); b.classList.toggle('bg-green-600'); b.classList.toggle('text-white'); b.dataset.on = b.dataset.on==='1'?'0':'1'; }); el.querySelector('#btn').onclick=()=>{ let ok=true; el.querySelectorAll('#g button').forEach(b=>{ let isOdd = parseInt(b.dataset.v)%2!==0; let isOn = b.dataset.on==='1'; if(isOdd!==isOn) ok=false; }); if(ok) win(); else playSound('error',true); }; } },
+            { title: "Gestión de Energía", story: "Desvía energía desde los capacitores secundarios para sumar exactamente 100W.", init: (el, win) => { el.innerHTML=`<div class="flex flex-wrap gap-4 justify-center w-80 mx-auto" id="b">`+[15,25,35,45,55].map(v=>`<button class="bg-gray-800 border-2 border-cyan-600 text-cyan-200 text-2xl p-4 rounded cursor-pointer hover:bg-gray-700 w-24" data-v="${v}">${v}W</button>`).join('')+`</div><p id="t" class="mt-8 text-4xl font-black tracking-widest text-center text-cyan-400 drop-shadow-[0_0_10px_cyan]">0 / 100W</p>`; let sum=0; el.querySelectorAll('#b button').forEach(b=>b.onclick=()=>{ sum+=parseInt(b.dataset.v); el.querySelector('#t').innerText=sum+' / 100W'; b.style.visibility='hidden'; playSound('click'); if(sum===100) setTimeout(win,500); else if(sum>100) playSound('error'); }); } },
+            { title: "Contraseña Binaria", story: "El teclado principal se quemó. Introduce el número '10' en binario encendiendo los relés.", init: (el, win) => { el.innerHTML=`<div class="flex gap-4 justify-center" id="b">`+[8,4,2,1].map(v=>`<div class="w-16 h-24 bg-gray-900 border-4 border-gray-600 rounded-lg cursor-pointer flex items-end p-1 shadow-inner" data-on="0" data-v="${v}"><div class="w-full h-1/2 bg-red-600 rounded transition-all"></div></div>`).join('')+`</div><button id="btn" class="mt-8 game-btn theme-4-cyber px-10">Verificar Sistema</button>`; el.querySelectorAll('#b > div').forEach(d=>d.onclick=()=>{ playSound('click'); d.dataset.on=d.dataset.on==='1'?'0':'1'; d.children[0].className=`w-full h-1/2 rounded transition-all ${d.dataset.on==='1'?'bg-green-500 -translate-y-full shadow-[0_0_15px_green]':'bg-red-600'}`; }); el.querySelector('#btn').onclick=()=>{ let s=0; el.querySelectorAll('#b > div').forEach(d=>s+=d.dataset.on==='1'?parseInt(d.dataset.v):0); if(s===10) win(); else playSound('error', true); }; } },
+            { title: "Calibración de Matriz", story: "El panel del sensor ha perdido sus etiquetas guía. Calibra la matriz a ciegas apuntando y seleccionando el sector exacto: Columna 4, Fila 2.", init: (el, win) => { el.innerHTML=`<div class="grid grid-cols-5 gap-2 w-72 h-72 mx-auto bg-gray-900 p-3 border-4 border-cyan-800 rounded shadow-[0_0_20px_cyan]" id="mat"></div><p class="text-center mt-6 text-xl text-cyan-300">Matriz de 5x5 (De arriba a abajo, de izquierda a derecha)</p>`; const g=el.querySelector('#mat'); for(let r=1;r<=5;r++){ for(let c=1;c<=5;c++){ const d=document.createElement('div'); d.className='bg-gray-800 border-2 border-gray-600 hover:bg-cyan-500 hover:border-cyan-300 cursor-crosshair rounded transition-colors'; d.onclick=()=>{ if(c===4 && r===2) { d.classList.add('bg-green-500','border-green-300','shadow-[0_0_15px_green]'); playSound('click'); setTimeout(win,600); } else { d.classList.add('bg-red-600','border-red-400'); playSound('error',true); } }; g.appendChild(d); } } } },
+            { title: "Desvío de Potencia", story: "Hay un sobrecalentamiento en cadena. Pulsa los relés para apagar los tres núcleos. (Altera adyacentes)", init: (el, win) => { el.innerHTML=`<div class="flex gap-6 justify-center" id="g"></div>`; const g=el.querySelector('#g'); let st=[1,1,1]; const r=()=>{ g.innerHTML=''; st.forEach((s,i)=>{ const b=document.createElement('div'); b.className=`w-24 h-24 rounded-full border-4 border-gray-700 cursor-pointer transition-colors ${s?'bg-red-500 shadow-[0_0_20px_red]':'bg-gray-800'}`; b.onclick=()=>{ playSound('click'); st[i]=1-st[i]; if(i>0)st[i-1]=1-st[i-1]; if(i<2)st[i+1]=1-st[i+1]; r(); if(st.every(x=>x===0)) setTimeout(win,400); }; g.appendChild(b); }); }; r(); } },
+            { title: "Análisis Criptográfico", story: "El comando final está corrupto e invertido. Restaura la sintaxis de 'SYSTEM'.", init: (el, win) => { el.innerHTML=`<input type="text" id="i" class="game-input w-64 text-2xl uppercase tracking-widest" placeholder="_ _ _ _ _ _"><br><button id="btn" class="mt-8 game-btn theme-4-cyber px-12">Ejecutar Input</button>`; el.querySelector('#btn').onclick=()=>el.querySelector('#i').value.toUpperCase().trim()==='METSYS'?win():playSound('error',true); } },
+            { title: "Conexión de Nodos", story: "Enlaza los clústeres cuánticos en orden secuencial sin equivocarte.", init: (el, win) => { el.innerHTML=`<div class="relative w-80 h-64 mx-auto bg-gray-900 border-4 border-cyan-800 rounded-xl overflow-hidden" id="area"></div>`; const a=el.querySelector('#area'); const pts=[[15,15],[75,25],[25,75],[85,75],[50,45]]; pts.forEach((p,i)=>{ const d=document.createElement('div'); d.className='absolute w-10 h-10 bg-cyan-700 text-white rounded-full flex items-center justify-center font-black cursor-pointer hover:bg-cyan-500 border-2 border-cyan-300 shadow-lg transition-colors'; d.innerText=i+1; d.style.left=p[0]+'%'; d.style.top=p[1]+'%'; d.id='n'+i; a.appendChild(d); }); let cur=0; a.querySelectorAll('div').forEach(d=>d.onclick=()=>{ if(parseInt(d.innerText)==cur+1){ d.classList.replace('bg-cyan-700','bg-green-500'); playSound('click'); cur++; if(cur===5) setTimeout(win,500); } else { playSound('error'); cur=0; a.querySelectorAll('div').forEach(x=>x.classList.replace('bg-green-500','bg-cyan-700')); } }); } },
+            { title: "Presión Neumática", story: "La presión neumática oscila rápido. Abre la válvula 3 veces sólo en la zona segura (verde).", init: (el, win) => { el.innerHTML=`<div class="w-72 h-10 bg-gradient-to-r from-red-600 via-green-500 to-red-600 mx-auto rounded-full relative overflow-hidden border-2 border-gray-600"><div id="cur" class="absolute top-0 bottom-0 w-3 bg-white shadow-[0_0_10px_white]" style="left:0%"></div></div><button id="btn" class="mt-8 game-btn theme-4-cyber text-2xl px-12">LIBERAR GAS</button><p id="p" class="mt-4 text-center text-xl font-bold text-cyan-300">0/3 Válvulas</p>`; let x=0, d=1, c=0; let iv=setInterval(()=>{ x+=d*3; if(x>100||x<0) d*=-1; el.querySelector('#cur').style.left=x+'%'; }, 20); el.querySelector('#btn').onclick=()=>{ if(x>40 && x<60){ c++; playSound('click'); el.querySelector('#p').innerText=c+'/3 Válvulas'; if(c===3){ clearInterval(iv); win(); } } else playSound('error',true); }; el.cleanupFn=()=>clearInterval(iv); } },
+            { title: "Desplazamiento Criptográfico", story: "Aplicando un cifrado de César (+1 letra). Si el sistema recibe 'BQQMF', ¿cuál es la palabra fruta original?", init: (el, win) => { el.innerHTML=`<input type="text" id="i" class="game-input w-64 uppercase tracking-[0.2em]" placeholder="- - - - -"><br><button id="btn" class="mt-8 game-btn theme-4-cyber px-12">Descifrar</button>`; el.querySelector('#btn').onclick=()=>el.querySelector('#i').value.toUpperCase().trim()==='APPLE'?win():playSound('error',true); } },
+            { title: "Fijación Magnética", story: "El núcleo de plasma está inestable. Arrástralo magnéticamente a su jaula de contención.", init: (el, win) => { el.innerHTML=`<div class="relative w-64 h-64 mx-auto rounded-full border-4 border-dashed border-cyan-500 flex items-center justify-center dropzone bg-gray-800" id="z"><div class="w-20 h-20 rounded-full border-4 border-red-500 opacity-50 pointer-events-none"></div><div id="orb" class="absolute w-16 h-16 bg-cyan-400 rounded-full shadow-[0_0_30px_cyan] cursor-grab active:cursor-grabbing hover:scale-110 transition-transform" draggable="true" style="top:10%;left:10%"></div></div>`; const o=el.querySelector('#orb'), z=el.querySelector('#z'); o.ondragstart=e=>e.dataTransfer.setData('text/plain','o'); z.ondragover=e=>e.preventDefault(); z.ondrop=e=>{ if(e.dataTransfer.getData('text/plain')==='o'){ o.style.position='static'; o.style.margin='0 auto'; z.appendChild(o); playSound('click'); setTimeout(win,500); } }; } },
+            { title: "Sintaxis Genética", story: "El servidor repite una alarma lumínica. Repite el código de colores exacto: Azul, Rojo, Verde, Azul.", init: (el, win) => { el.innerHTML=`<div class="flex gap-6 justify-center"><div class="w-24 h-24 bg-blue-900 border-4 border-blue-500 rounded-xl cursor-pointer hover:bg-blue-700 shadow-lg" id="B"></div><div class="w-24 h-24 bg-red-900 border-4 border-red-500 rounded-xl cursor-pointer hover:bg-red-700 shadow-lg" id="R"></div><div class="w-24 h-24 bg-green-900 border-4 border-green-500 rounded-xl cursor-pointer hover:bg-green-700 shadow-lg" id="G"></div></div>`; let seq=['B','R','G','B'], cur=0; el.querySelectorAll('div[id]').forEach(d=>d.onclick=()=>{ d.style.transform='scale(0.9)'; d.classList.add('brightness-150'); setTimeout(()=>{d.style.transform='none'; d.classList.remove('brightness-150');},150); if(d.id===seq[cur]){ playSound('click'); cur++; if(cur===4) setTimeout(win,400); } else { playSound('error',true); cur=0; } }); } },
+            { title: "Termostato Digital", story: "Las sondas de calor fallan. Ajusta el deslizador analógico hasta los 25°C exactos.", init: (el, win) => { el.innerHTML=`<div class="w-full max-w-sm mx-auto h-10 bg-gray-900 rounded-full border-2 border-gray-600 overflow-hidden mb-6 p-1"><div id="bar" class="h-full bg-gradient-to-r from-yellow-400 to-red-600 w-[0%] transition-all rounded-full"></div></div><input type="range" id="sl" min="0" max="100" value="0" class="w-full max-w-sm"><p id="t" class="mt-6 text-center text-5xl font-mono text-orange-400 drop-shadow-md">0°C</p><button id="btn" class="mt-8 game-btn theme-4-cyber px-12">Fijar Termostato</button>`; el.querySelector('#sl').oninput=e=>{ let v=e.target.value; el.querySelector('#bar').style.width=v+'%'; el.querySelector('#t').innerText=Math.floor(v*0.8)+'°C'; }; el.querySelector('#btn').onclick=()=>{ if(el.querySelector('#t').innerText==='25°C') win(); else playSound('error',true); }; } },
+            { title: "Algoritmo de Extrapolación", story: "La IA requiere que calcules el siguiente número en su ciclo de enfriamiento exponencial: 2, 4, 8, 16, ...", init: (el, win) => { el.innerHTML=`<div class="flex justify-center items-center gap-4 text-3xl font-mono mb-8 bg-gray-800 p-4 rounded border border-gray-600"><span>2</span><span>4</span><span>8</span><span>16</span><span class="animate-pulse text-cyan-400">?</span></div><input type="number" id="i" class="game-input w-48 text-center text-2xl" placeholder="-"><br><button id="btn" class="mt-6 game-btn theme-4-cyber px-16">Procesar</button>`; el.querySelector('#btn').onclick=()=>el.querySelector('#i').value==='32'?win():playSound('error',true); } },
+            { title: "Mantenimiento Óptico", story: "Los filamentos parasitarios rojos extraen poder. Haz clic en los 3 cables rojos para cortarlos sin tocar los azules.", init: (el, win) => { el.innerHTML=`<div class="relative w-full max-w-sm h-64 bg-gray-900 border-4 border-cyan-800 rounded-2xl mx-auto overflow-hidden shadow-inner" id="box"></div>`; const b=el.querySelector('#box'); let rc=0; for(let i=0;i<8;i++){ const c=document.createElement('div'); const r=i<3; c.className=`absolute h-3 w-[150%] -left-10 shadow-lg ${r?'bg-red-500 cursor-pointer hover:brightness-150 z-10':'bg-blue-600 z-0'}`; c.style.top=10+i*11+'%'; c.style.transform=`rotate(${(Math.random()-0.5)*30}deg)`; c.onmouseenter=()=>{ if(!r){ playSound('error'); b.innerHTML='<p class="text-red-500 text-center mt-20 text-3xl font-black">¡CORTOCIRCUITO!</p>'; } }; c.onclick=()=>{ if(r && c.style.display!=='none'){ c.style.display='none'; playSound('click'); rc++; if(rc===3) setTimeout(win,400); } }; b.appendChild(c); } } },
+            { title: "Escaneo de Anomalías", story: "El radar detectó un bloque de memoria corrupta. Usa tu intuición para encontrarlo entre los sectores.", init: (el, win) => { el.innerHTML=`<div class="grid grid-cols-4 gap-3 w-72 mx-auto" id="g"></div>`; const g=el.querySelector('#g'); const a=Math.floor(Math.random()*16); for(let i=0;i<16;i++){ const d=document.createElement('div'); d.className='h-16 bg-gray-800 hover:bg-cyan-900 cursor-pointer rounded-lg border-2 border-gray-600 flex items-center justify-center text-3xl transition-colors shadow'; d.onclick=()=>{ if(i===a){ d.innerHTML='👾'; d.classList.replace('bg-gray-800','bg-green-600'); d.classList.replace('border-gray-600','border-green-400'); playSound('click'); setTimeout(win,600); } else { d.innerHTML='❌'; d.classList.replace('bg-gray-800','bg-red-900'); d.classList.replace('border-gray-600','border-red-600'); playSound('error',true); } }; g.appendChild(d); } } },
+            { title: "El Switch Maestro", story: "Reactor Cero listo. Todos los sistemas alineados. Arrastra el pesado interruptor de seguridad para salvar la base.", init: (el, win) => { el.innerHTML=`<div class="w-full max-w-sm h-40 bg-gray-900 rounded-full border-8 border-cyan-800 mx-auto relative shadow-[inset_0_0_50px_rgba(0,0,0,0.8)] overflow-hidden flex items-center"><div class="absolute inset-0 bg-gradient-to-r from-red-900/50 to-green-900/50"></div><div id="sw" class="absolute w-36 h-36 bg-gray-300 rounded-full border-8 border-gray-400 cursor-grab active:cursor-grabbing shadow-[0_0_20px_rgba(0,0,0,0.8)] z-10 transition-colors flex items-center justify-center" style="left:0" draggable="true"><div class="w-16 h-1 bg-red-500 rounded"></div></div><div class="absolute right-8 text-4xl font-black text-green-400 drop-shadow-[0_0_10px_green] z-0">ONLINE</div></div>`; const sw=el.querySelector('#sw'); let isD=false, sx=0; sw.addEventListener('mousedown', e=>{ isD=true; sx=e.clientX; }); window.addEventListener('mousemove', e=>{ if(!isD) return; let dx=e.clientX-sx; if(dx>0 && dx<230) sw.style.left=dx+'px'; if(dx>=230) { sw.style.left='230px'; sw.classList.replace('bg-gray-300','bg-green-400'); sw.querySelector('div').classList.replace('bg-red-500','bg-white'); isD=false; playSound('win'); setTimeout(win,800); } }); const up=()=>isD=false; window.addEventListener('mouseup',up); el.cleanupFn=()=>window.removeEventListener('mouseup',up); } }
+        ];
+
+        const games = [
+            { id: 0, class: 'theme-1', arr: g1_levels, name: "El Galeón Fantasma" },
+            { id: 1, class: 'theme-2', arr: g2_levels, name: "El Templo de la Sabiduría" },
+            { id: 2, class: 'theme-3', arr: g3_levels, name: "Desafío del Cartógrafo" },
+            { id: 3, class: 'theme-4', arr: g4_levels, name: "El Reactor Cero" }
+        ];
+
+        let currentGame = null;
+        let currentLevel = 0;
+
+        function startGame(id) {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            currentGame = games[id]; currentLevel = 0;
+            document.body.className = `flex flex-col items-center justify-center min-h-screen ${currentGame.class}`;
+            document.getElementById('menu').classList.add('hidden');
+            document.getElementById('header').classList.remove('hidden');
+            document.getElementById('game-area').classList.remove('hidden');
+            
+            const h = document.getElementById('header'), gArea = document.getElementById('game-area');
+            if(id === 0) { h.className='w-full max-w-4xl flex items-center justify-between p-4 mb-6 rounded shadow-lg transition-colors bg-blue-900 text-white'; gArea.className='w-full max-w-4xl p-8 rounded-3xl shadow-2xl backdrop-blur-md border-4 border-blue-500 bg-gray-900 text-white'; }
+            if(id === 1) { h.className='w-full max-w-4xl flex items-center justify-between p-4 mb-6 rounded shadow-lg transition-colors bg-green-900 text-yellow-300'; gArea.className='w-full max-w-4xl p-8 rounded-3xl shadow-2xl backdrop-blur-md border-4 border-green-500 bg-gray-800 text-yellow-300'; }
+            if(id === 2) { h.className='w-full max-w-4xl flex items-center justify-between p-4 mb-6 rounded shadow-lg transition-colors bg-red-900 text-white'; gArea.className='w-full max-w-4xl p-8 rounded-3xl shadow-2xl backdrop-blur-md border-4 border-red-700 bg-yellow-50 text-yellow-900'; }
+            if(id === 3) { h.className='w-full max-w-4xl flex items-center justify-between p-4 mb-6 rounded shadow-lg transition-colors bg-purple-900 text-cyan-300'; gArea.className='w-full max-w-4xl p-8 rounded-3xl shadow-2xl backdrop-blur-md border-4 border-cyan-500 bg-gray-900 text-cyan-100'; }
+
+            document.getElementById('tot-lbl').innerText = currentGame.arr.length;
+            loadLevel();
+        }
+
+        function loadLevel() {
+            if(currentLevel >= currentGame.arr.length) { winGame(); return; }
+            const levelData = currentGame.arr[currentLevel];
+            document.getElementById('level-title').innerText = levelData.title;
+            
+            // Inject Story
+            const storyBox = document.getElementById('story-box');
+            storyBox.innerHTML = `"${typeof levelData.story === 'function' ? levelData.story() : levelData.story}"`;
+
+            document.getElementById('lvl-lbl').innerText = currentLevel + 1;
+            document.getElementById('progress').style.width = (((currentLevel) / currentGame.arr.length) * 100) + '%';
+            
+            const content = document.getElementById('level-content');
+            if(content.cleanupFn) { content.cleanupFn(); content.cleanupFn = null; }
+            content.innerHTML = ''; 
+            content.classList.remove('animate-fade-in'); void content.offsetWidth; content.classList.add('animate-fade-in');
+            
+            levelData.init(content, () => { playSound('click'); currentLevel++; setTimeout(loadLevel, 600); });
+        }
+
+        function restartLevel(silent = false) {
+            if(!silent) playSound('click');
+            const content = document.getElementById('level-content');
+            // Clean up any intervals or events from the broken level state
+            if(content.cleanupFn) { content.cleanupFn(); content.cleanupFn = null; }
+            
+            // Add a quick flash to show the level was reset
+            content.classList.remove('animate-fade-in');
+            void content.offsetWidth;
+            content.classList.add('animate-fade-in');
+            
+            // Reload the identical level without advancing currentLevel
+            currentGame.arr[currentLevel].init(content, () => { playSound('click'); currentLevel++; setTimeout(loadLevel, 600); });
+        }
+
+        function backToMenu() {
+            const content = document.getElementById('level-content');
+            if(content.cleanupFn) { content.cleanupFn(); content.cleanupFn = null; }
+            document.body.className = 'bg-gray-900 text-white flex flex-col items-center justify-center min-h-screen';
+            document.getElementById('menu').classList.remove('hidden');
+            document.getElementById('header').classList.add('hidden');
+            document.getElementById('game-area').classList.add('hidden');
+        }
+
+        function winGame() {
+            document.getElementById('progress').style.width = '100%';
+            playSound('win'); confetti({ particleCount: 250, spread: 150, origin: { y: 0.6 }, colors: ['#facc15', '#3b82f6', '#10b981', '#ef4444', '#ffffff'] });
+            
+            // Hide story box when winning
+            document.getElementById('story-box').innerHTML = "";
+            document.getElementById('level-title').innerText = "¡Misión Cumplida!";
+            
+            const content = document.getElementById('level-content');
+            content.innerHTML = `<div class="text-center animate-fade-in py-12"><div class="text-9xl mb-8 animate-bounce drop-shadow-[0_0_30px_rgba(255,255,255,0.5)]">🏆</div><h2 class="text-4xl font-bold mb-10 drop-shadow">¡Has superado todos los enigmas de esta ruta!</h2><button onclick="backToMenu()" class="game-btn bg-black bg-opacity-80 border-white text-white text-2xl px-12 py-6 hover:bg-opacity-100 hover:scale-105 transition-transform">Regresar a la Taberna</button></div>`;
+        }
+    </script>
+</body>
+</html>
